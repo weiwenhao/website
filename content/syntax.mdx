@@ -14,7 +14,9 @@ fn main() { // fn is used for function declaration, main function serves as the 
 
 This program's functionality is to output `hello world` in the console.
 
-> Only `fn`, `import`, `var`, `const`, `type` statements can be declared directly at the file top level and have global scope, which can be referenced by other modules. Other statements like `if`, `for`, `return` can only be declared within function scope.
+Besides `.n`, nax also supports X mode source files with the `.x` extension, introduced in the later X Mode chapter.
+
+> Only `fn`, `import`, `var`, `const`, `type`, `errdef`, `test` statements can be declared directly at the file top level and have global scope, which can be referenced by other modules once marked with `pub`. Other statements like `if`, `for`, `return` can only be declared within function scope.
 
 ```nax
 import fmt
@@ -25,6 +27,8 @@ const PI = 3.14
 
 type global_t = int
 
+errdef NOT_FOUND
+
 fn main() {
 	var localv = 2
 	type local_t = int
@@ -34,6 +38,10 @@ fn main() {
 
 	for true {
 	}
+}
+
+test 'global_v' {
+	assert(global_v == 1)
 }
 
 if true { // x not allowed to declare if statement in global scope
