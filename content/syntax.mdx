@@ -89,13 +89,13 @@ Compound type variable definition:
 string bar = '' // v use this method to declare an empty string
 
 [int] baz = [] // v declare empty vec
-var baz2 = vec_new<string>('default value', 10) // method 2
+var baz2 = vec<string>.new('default value', 10) // method 2
 
 {float} s = {} // v declare empty set
-var s = set_new<float>() // v method 2
+var s = set<float>.new() // v method 2
 
 {string:float} m = {} // v declare empty map
-var m = map_new<string,float>() // v method 2
+var m = map<string,float>.new() // v method 2
 
 (int,bool,bool) t = (1, true, false) // v define tuple, use as t[0], t[1], t[2]
 
@@ -128,6 +128,18 @@ union_test u = null
 
 // method 3 any
 any s3 = null // any is a special union type that includes all types by default
+```
+
+Global variables:
+
+```nax
+var global_v = 1 // v global initializers are evaluated at compile time
+var foo = global_v + 1 // x cannot reference other global variables
+var bar = sum(1, 2) // x cannot call functions
+
+string s = '' // v global string, vec, map, set variables can only be initialized empty
+vec<int> list = [] // v
+var list2 = [1, 2, 3] // x
 ```
 
 ## Constants
