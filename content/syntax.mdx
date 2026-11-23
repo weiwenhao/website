@@ -2012,9 +2012,6 @@ var hash = @reflect_hash(double) // read type hash value.
 
 @async(delay_sum(1, 2), 0) //  create coroutine
 
-// use ula to avoid heap allocation for package struct  
-@ula(package).set_age(25) 
-
 var a = @default(T) // initialize default value, can be used for default value assignment in generics
 ```
 
@@ -2044,18 +2041,19 @@ fn sleep(int second)
 
 When function has no body, nax treats the function as template function, can be called directly in nax code. Linker will find the corresponding sleep symbol location for correct guided calls.
 
-### \#local
+### \#where
 
-`#local` tag is used to mark function visibility, indicating that the function is only visible within current module:
+`#where` tag is used to declare the type constraints of a generic function, introduced in detail in the generic constraints section:
 
 ```nax
-#local
-fn internal_helper():void {
-    // function implementation
+#where T:comparable
+fn max<T>(T a, T b):T {
+    if a > b {
+        return a
+    }
+    return b
 }
 ```
-
-> Compiler actually does not add any restrictions for local, this is a conventional agreement
 
 ## Modules
 
