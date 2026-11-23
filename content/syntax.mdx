@@ -1335,6 +1335,45 @@ type nullable2 = int|bool|null|string
 nullable2 bar2 = bar // v, nullable2 contains larger type range
 ```
 
+### tagged union
+
+Use the union keyword to declare a tagged union, every member needs a type and a name:
+
+```nax
+type shape = union{
+    int circle
+    (int, int) rectangle
+    void point
+}
+
+fn main() {
+    shape s = shape.rectangle(1, 2)
+    shape p = shape.point // a void member needs no argument
+
+    if s is shape.rectangle(w, h) { // type checking and destructuring at the same time
+        println(w * h)
+    }
+
+    var name = match p {
+        is shape.circle r -> 'circle'
+        is shape.rectangle -> 'rectangle'
+        is shape.point -> 'point' // without a default branch all members need to be matched
+    }
+}
+```
+
+tagged union also supports type parameters:
+
+```nax
+type result<T> = union{
+    T some
+    void none
+}
+
+var r = result<int>.some(12)
+r = result.none
+```
+
 ## Interface
 
 Declaration method:
