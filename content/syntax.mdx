@@ -526,8 +526,8 @@ type person_t = struct{
 type node_t = struct{
 	int id
 	[node_t] children // v use dynamic array or pointer nested reference type
-	rawptr<node_t> next // v reference through raw pointer
-	ptr<node_t>? next // v pointer+nullable reference
+	ptr<node_t> next // v reference through raw pointer
+	ref<node_t>? next // v pointer+nullable reference
 	node_t next // x circular reference
 	[node_t;2] foo // x circular reference
 	node2_t bar // x circular reference
@@ -535,7 +535,7 @@ type node_t = struct{
 
 type nullable<T> = T|null // custom union type + type parameter generics
 
-type throwable = interface{} // interface definition, detailed introduction later
+type measurable = interface{} // interface definition, detailed introduction later
 ```
 
 ### Type Conversion
@@ -555,13 +555,13 @@ int i = 42.5 as int  // float to integer
 
 string str = bytes as string // vec<u8> to string
 
-anyptr ptr = &i as anyptr  // rawptr<int> to anyptr
+anyptr ptr = &i as anyptr  // ptr<int> to anyptr
 
 type myint = int
 myint foo = 12
 
 int bar = foo as int // myint -> int
-int baz = bar as myint // int -> myint
+myint baz = bar as myint // int -> myint
 ```
 
 Literals support implicit type conversion in most scenarios. If the specific type cannot be identified, it defaults to int or float type.
@@ -583,12 +583,12 @@ Nax supports method extension for built-in types and custom types.
 
 **Built-in Types**
 
-Supported built-in types for extension include: `bool`, `string`, `int`, `int8`, `int16`, `int32`, `int64`, `uint`, `uint8`, `uint16`, `uint32`, `uint64`, `float`, `float32`, `float64`, `chan`, `vec`, `map`, `set`, `tuple`.
+Supported built-in types for extension include: `bool`, `string`, `int`, `i8`, `i16`, `i32`, `i64`, `uint`, `u8`, `u16`, `u32`, `u64`, `float`, `f32`, `f64`, `chan`, `vec`, `map`, `set`.
 
 **Built-in Type extend**
 
 ```nax
-fn string.find_char(u8 char, int after):int {
+fn string.find_char(self, u8 char, int after):int {
     int len = self.len()
     for int k = after; k < len; k += 1 {
         if self[k] == char {
@@ -607,7 +607,7 @@ type square = struct {
     int width
 }
 
-fn square.area():int {
+fn square.area(self):int {
 	// Use self for data reference in type extension
     return self.length * self.width
 }
@@ -618,52 +618,47 @@ type box<T> = struct{
 }
 
 // Generic parameters need to be consistent with type declaration
-fn box<T>.area():T{
+fn box<T>.area(self):T{
 	return self.length * self.width
 }
 ```
 
-**What type is self?** self always points to a safe pointer in the heap, so if it's a data structure like string/vec/map that is stored in the heap by default, the type of self remains consistent with the original type. Allocation in the heap means the data will be managed by GC, so it's safe data.
-
-If it's a type like struct/int/float that is stored on the stack by default, self always references its safe pointer, which is `ptr<T>`. So how to call type extension methods?
+**What type is self?** self needs to be declared as the first parameter of the method, and the way it is declared decides the type of self:
 
 ```nax
-// For string this is simple, string is stored in the heap, so it can be called directly
-var str = 'hello world'
-var c = str.find_char()
+fn square.area(self):int { // self is square, the data is copied when calling
+    return self.length * self.width
+}
 
-// But for scalar types and structs, you need to use the new keyword to allocate data in the heap, like
-var s = new square(length=5, width=10) // s type is ptr<square>
-var a = s.area() // self is ptr<square>
+fn square.grow(*self) { // self is ptr<square>, can modify the original data
+    self.length += 1
+}
+
+fn square.scale(&self) { // self is ref<square>, always a safe pointer pointing to the heap
+    self.width *= 2
+}
+
+fn square.unit():square { // a method without self is a static method
+    return square{length: 1, width: 1}
+}
 ```
 
-**But what if you have a stack-allocated data type and want to call a type extension function?**
+So how to call type extension methods?
 
 ```nax
-var s = square{}
+var s = square{length: 5, width: 10}
+var a = s.area() // v
+s.grow() // v the address of stack data is taken automatically, equivalent to (&s).grow()
+s.scale() // x &self can only be called on heap-allocated data
 
-// If method won't be referenced across threads, maybe we can cheat the compiler with an unsafe pointer via as conversion
-(&s as anyptr as ptr<square>).area()
+var s2 = new square(length = 5, width = 10) // s2 type is ref<square>
+s2.scale() // v
+s2.grow() // v
 
-// We can also use the built-in macro @ula(unsafe load addr), which does the above type conversion
-@ula(s).area()
-
-// If we want memory safety while not calling new keyword for heap allocation?
-// We can also use @sla(safe load addr) macro, which triggers simple escape analysis and allocates s in the heap by default.
-@sla(s).area() 
+var s3 = square.unit() // v static methods are called through the type name
 ```
 
-But having @sla macros everywhere can be annoying, so finally we can do this!
-
-```nax
-var s = square{}
-
-s.area() // v eq @sla(s).area()
-```
-
-Yes, when calling methods on stack data types, @sla macro is automatically added. But this is not intelligent enough, this is a compromise, the reason for this compromise is that there will be more intelligent and safe auto @sla based on escape analysis in the future.
-
-The above documentation is somewhat lengthy, but I hope users can remember that the self keyword in methods is always a safe pointer pointing to the heap (except for @ula of course).
+The ptr<square> from *self is an unsafe pointer. If the method needs to keep self, for example to use it in another coroutine, please declare it with &self.
 
 ## Arithmetic Operators
 
