@@ -722,11 +722,11 @@ type person_t = struct {
 // Struct initialization, struct is initialized on stack by default.
 var p = person_t{
     name: 'Alice',
-    age: 25
+    age: 25,
 }
 
 //  Using new can initialize on heap and get struct pointer
-ptr<person> p2 = new person(name = 'Bob', age = 30)
+ref<person_t> p2 = new person_t(name = 'Bob', age = 30)
 p2.name = 'Tom'  // automatic dereference
 ```
 
