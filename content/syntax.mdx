@@ -2057,7 +2057,7 @@ fn max<T>(T a, T b):T {
 
 ## Modules
 
-Modules are the basic unit for organizing code in nax. Each `.n` file is an independent module.
+Modules are the basic unit for organizing code in nax. Each `.n` or `.x` file is an independent module.
 
 ### main Module
 
@@ -2098,6 +2098,35 @@ fn main() {
 ```
 
 File-based module import has strict path restrictions, only supports relative paths, and does not support using `./` or `../` to reference. Therefore import files can only import modules in current directory or subdirectories, cannot import modules in parent directories.
+
+### pub
+
+Only fn, var, const, type and methods declared with pub can be referenced by other modules:
+
+```nax
+// user.n
+errdef NOT_FOUND // errdef can be referenced by other modules without pub
+
+pub type user_t = struct{
+    string name
+}
+
+pub fn create_user(string name):user_t {
+    return user_t{name: name}
+}
+
+fn check(string name):bool { // without pub, only usable inside user.n
+    return name != ''
+}
+
+// main.n
+import "user.n"
+
+fn main() {
+    var u = user.create_user('alice') // v
+    var ok = user.check('alice') // x undefined: user.check
+}
+```
 
 ## Package Management
 
