@@ -255,7 +255,7 @@ for k,v in m {
 Traversing channel:
 
 ```nax
-// example: var ch = chan_new<int>()
+// example: var ch = chan<int>.new()
 // yield until ch.recv() receives message to wake up current coroutine
 for v in ch {
     println('recv v ->', v)  
