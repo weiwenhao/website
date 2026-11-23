@@ -1827,6 +1827,19 @@ fn main() {
 }
 ```
 
+A coroutine without a return value is waited with `await_void()`:
+
+```nax
+fn hello() {
+    println('hello')
+}
+
+fn main() {
+    var fut = go hello()
+    fut.await_void()
+}
+```
+
 > Using `co.sleep()` can make current coroutine yield and sleep for specified milliseconds
 > Using `co.yield()` can directly yield current coroutine's execution right and wait for next scheduling
 
@@ -1838,7 +1851,7 @@ mutex (mutual exclusion lock) is a concurrency control mechanism used to protect
 import co.mutex as m
 
 // create mutex
-var mu = m.mutex_t{}
+var mu = m.mutex_t.new()
 
 // lock
 mu.lock()
@@ -1855,9 +1868,11 @@ mu.unlock()
 Errors in coroutines can also be caught using `catch` syntax:
 
 ```nax
+errdef DIVISION_BY_ZERO 'division by zero'
+
 fn div(int a, int b):int! {
     if b == 0 {
-        throw errorf("division by zero")
+        throw DIVISION_BY_ZERO
     }
     return a / b
 }
