@@ -2128,6 +2128,28 @@ fn main() {
 }
 ```
 
+### Selective Import
+
+Use `.{}` to import specified declarations from a module, they can be used directly after import:
+
+```nax
+import "user.n".{create_user, user_t as person_t}
+
+fn main() {
+    person_t u = create_user('alice')
+}
+```
+
+`as *` imports all pub declarations of the module:
+
+```nax
+import "user.n" as *
+
+fn main() {
+    var u = create_user('alice')
+}
+```
+
 ## Package Management
 
 Nax installation package includes npkg program as package management software, npkg needs to work with package.toml.
