@@ -2166,7 +2166,6 @@ authors = ["Alice <a@example.com>"]
 description = "project description"
 license = "MIT"
 type = "bin"             # bin or lib
-entry = "main"           # library entry file (used when type = "lib")
 
 # dependency packages, can be specified via git or local path
 [dependencies]
@@ -2183,12 +2182,12 @@ $HOME/.nax/package
 ├── caches
 └── sources
     ├── jihulab.com.nature-lang.os@v1.0.1
-    │   ├── main.n
+    │   ├── os.n
     │   └── package.toml
     └── local@v1.0.0
-        ├── main.linux_amd64.n
-        ├── main.linux.n
-        ├── main.n
+        ├── local.linux_amd64.n
+        ├── local.linux.n
+        ├── local.n
         └── package.toml
 
 ```
@@ -2198,7 +2197,7 @@ $HOME/.nax/package
 Nax uses file name as module ident:
 
 ```nax
-import rand                    // import package main module (equivalent to import rand.main)
+import rand                    // import the package root module, i.e. the files declared with mod rand in the root directory
 import rand.utils.seed         // import specified module, i.e., rand/utils/seed.n file
 import rand.utils.seed as s    // custom module name
 ```
@@ -2218,8 +2217,10 @@ Can distinguish application platform through file names, for example when using 
 3. `syscall.n`
 
 Currently supported platforms:
-- os: linux、darwin
+- os: linux、darwin、windows
 - arch: amd64、arm64、riscv64
+
+Use the `--target` flag for cross compilation, for example `nax build --target windows_amd64 main.n`. Supported targets are linux_amd64, linux_arm64, linux_riscv64, darwin_amd64, darwin_arm64, windows_amd64.
 
 ### Conflict Resolution
 
