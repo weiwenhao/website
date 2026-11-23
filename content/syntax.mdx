@@ -2208,6 +2208,38 @@ import rand.utils.seed as s    // custom module name
 - Project dependencies (third-party packages defined in dependencies)
 - Standard library
 
+### Directory Modules
+
+In a project with package management enabled, multiple files in the same directory can be merged into one module with the mod declaration, and the files of the module can reference each other's declarations directly:
+
+```nax
+// myproject/utils/utils.n
+mod utils // mod must be the first statement of the file, and match the directory name
+
+pub fn seed():int {
+    return base() * 2
+}
+
+// myproject/utils/base.n
+mod utils
+
+fn base():int { // no pub needed inside the same module
+    return 21
+}
+```
+
+Import the directory to use it:
+
+```nax
+import myproject.utils
+
+fn main() {
+    println(utils.seed()) // 42
+}
+```
+
+> A directory module needs an entry file with the same name as the directory, for example utils/utils.n. Files in the project root directory declare mod myproject, i.e. the name in package.toml. A file without a mod declaration is still an independent file module.
+
 ### Cross-platform Support
 
 Can distinguish application platform through file names, for example when using `import syscall`, modules will be searched and imported in the following order:
