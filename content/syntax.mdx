@@ -801,8 +801,9 @@ bool b2 = 'a' < 'b'          // true
 // get string length
 int len = s1.len()
 
-// access and modify through index
-s1[0] = 72  // modify first character to 'H' (ASCII code 72)
+// access through index
+u8 first = s1[0] // ASCII code 104 of 'h'
+s1[0] = 72  // x strings cannot be modified
 
 // string and byte array conversion
 [u8] bytes = s1 as [u8]
@@ -858,16 +859,16 @@ vec is nax's built-in dynamic array type, supports dynamic expansion, stored on 
 vec<int> list2 = [1, 2, 3]    // Syntax 2: using vec<T> declaration
 
  // Create empty vec, first parameter is initialization default type
-var list3 = vec_new<int>(0, 10)
+var list3 = vec<int>.new(0, 10)
 
 // Initialize string array, default value is string
-var list7 = vec_new<string>("hello", 10) 
+var list7 = vec<string>.new("hello", 10) 
 
-// Similar to vec_new, automatically infer based on default parameter type
+// Similar to vec<T>.new, automatically infer based on default parameter type
 var list5 = [0;10]
 
 // Initialize with specified cap, len = 0
-var list6 = vec_cap<int>(10)
+var list6 = vec<int>.cap_of(10)
 
 // Automatically infer empty vec type
 [int] list4 = []
@@ -898,6 +899,15 @@ for index,value in list {
 }
 ```
 
+Assignment and parameter passing copy the vec itself, but the element data is still shared:
+
+```nax
+var a = [1, 2]
+var b = a
+b[0] = 9 // a[0] also becomes 9
+b.push(3) // b.len() is 3, a.len() is 2
+```
+
 ### map
 
 map is nax's built-in mapping table type, used to store key-value pairs. Concurrent calls are not safe, need to actively add locks.
@@ -908,7 +918,7 @@ var m3 = {'a': 1, 'b': 2}              // type inference
 {string:int} m1 = {'a': 1, 'b': 2}     // using {T:T} declaration
 map<string,int> m2 = {'a': 1, 'b': 2}  // using map<T,T> declaration
 {string:int} empty = {}                // empty map declaration method 1
-var empty = map_new<string,int>()      // empty map declaration method 2
+var empty = map<string,int>.new()      // empty map declaration method 2
 
 // Insert/update element
 m1['c'] = 3                   
@@ -916,7 +926,8 @@ m1['c'] = 3
 // Get element value, if element doesn't exist will produce panic error, need to catch panic via catch
 var v = m1['a']                
 var v2 = m1['a'] catch e {
-	// handle notfound
+	// handle notfound, e == KEY_NOT_FOUND
+	0
 }
 
 m1.del('b')                    // delete element
@@ -945,7 +956,7 @@ set<int> s3 = {1, 2, 3}       // using set<T> declaration
 
 // Empty set declaration
 {int} empty = {}              
-var empty = set_new<int>()     
+var empty = set<int>.new()     
 
 // Basic operations
 s1.add(111)                   // add element
@@ -953,28 +964,23 @@ s1.del(13)                    // delete element
 var exists = s1.contains(13)  // check if element exists
 
 var found = {1, 2, 3}.contains(2)  // supports method chaining
-
-// Traversal
-for v in s1 {
-    println(v)
-}
 ```
 
 ### tup
 
-tuple is nax's built-in type, used to aggregate a group of different types of data in one structure. tuple is stored on the heap, only pointer is kept on stack.
+tuple is nax's built-in type, used to aggregate a group of different types of data in one structure. tuple is stored on the stack by default, just like struct.
 
 ```nax
-var tup = (1, 1.1, true) // v declare and assign, multiple elements separated by comma
+var t = (1, 1.1, true) // v declare and assign, multiple elements separated by comma
 
-var tup = (1) // x tuple must contain at least two elements, otherwise cannot distinguish between expression and tup
+var t = (1) // x tuple must contain at least two elements, otherwise cannot distinguish between expression and tup
 
-var foo = tup[0] // v index 0 represents the first element in tuple, and so on
+var foo = t[0] // v index 0 represents the first element in tuple, and so on
 
-// x element access in tuple does not allow expressions, only int literals are allowed
-var foo = tup[1 + 1]
+// x element access in tuple does not allow variables, only int constants are allowed
+var foo = t[i]
 
-tup[0] = 2 // v modify value in tuple
+t[0] = 2 // v modify value in tuple
 ```
 
 tup supports destructuring assignment:
@@ -1018,7 +1024,7 @@ arr is fixed-length array, same as data structure in C language.
 [u8;3] array = [1, 2, 3] // declare an array with length 3, element type u8
 array[0] = 12
 array[1] = 24
-var a = array[7]
+var a = array[2]
 ```
 
 arr is allocated by default on stack or in data structures, vec is allocated on heap. This can be reflected in size calculation:
@@ -1034,7 +1040,7 @@ type t2 = struct {
     [u8] list
 }
 
-var size = @sizeof(t2) // vec is pointer size = 8byte
+var size = @sizeof(t2) // vec header size = 48byte
 ```
 
 Unlike C language, when using array as parameter in nax it's based on value passing.
