@@ -186,6 +186,13 @@ if foo > 100 {
 }
 ```
 
+Conditional expressions can be shortened with the ternary operator:
+
+```nax
+int foo = 23
+var bar = foo > 20 ? 'big' : 'small' // bar is 'big'
+```
+
 ### for syntax
 
 The `for` statement is used for loop execution of code blocks. The `for` statement in nax language has three main forms: classic loop, conditional loop and iteration loop.
@@ -222,7 +229,7 @@ In this example, the loop will continue until `i` is greater than 100. The final
 
 #### Iteration loop
 
-Iteration loop is used for traversing collection types, supports vec, map, string, chan. Basic syntax:
+Iteration loop is used for traversing collection types, supports vec, map, string, chan and ranges. Basic syntax:
 
 Traversing vec:
 
@@ -262,9 +269,51 @@ for v in ch {
 }
 ```
 
+Traversing range, the end value is not included:
+
+```nax
+for i in 0..10 {
+    println(i) // 0 ~ 9
+}
+```
+
 #### Break and Continue
 
 Keyword `break` is used to exit the current loop, `continue` skips the current loop logic and immediately enters the loop condition logic.
+
+### defer
+
+defer is used to run a piece of code when the current scope ends:
+
+```nax
+fn main() {
+    defer println('4') // runs when the main scope ends
+
+    defer {
+        println('3') // multiple defers run in reverse order of declaration
+    }
+
+    if true {
+        defer {
+            println('1') // runs when the if scope ends
+        }
+    }
+
+    println('2')
+}
+```
+
+defer also runs when the scope is left early through return, break or throw:
+
+```nax
+fn read():int {
+    defer {
+        println('close') // runs before return
+        return 0 // x return/break/continue/throw are not allowed inside defer
+    }
+    return 1
+}
+```
 
 ## Functions
 
