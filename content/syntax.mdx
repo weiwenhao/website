@@ -492,9 +492,9 @@ var str = `hello world`
 | vec       | heap             | `[T]`              | `[int] list = [1, 2, 3]`             | Dynamic array                       |
 | map       | heap             | `{T:T}`            | `{int:string} m = {1:'a'}`           | Map can be iterated with for        |
 | set       | heap             | `{T}`              | `{int} s = {1, 2, 3}`                | Set                                 |
-| tup       | heap             | `(T)`              | `(int, bool) t = (1, true)`          | Tuple                               |
+| tup       | stack            | `(T)`              | `(int, bool) t = (1, true)`          | Tuple                               |
 | function  | heap             | `fn(T):T`          | `fn(int,int):int f = fn(a,b){...}`   | Function type                       |
-| channel   | heap             | `chan<T>`          | `var c = chan_new<T>()`              | Communication channel               |
+| channel   | heap             | `chan<T>`          | `var c = chan<T>.new()`              | Communication channel               |
 | struct    | stack            | `struct {T field}` | `struct{}`                           | Struct                              |
 | array     | stack            | `[T;n]`            | `[int;3] a = [1,2,3]`                | Fixed length array                  |
 
@@ -502,12 +502,14 @@ var str = `hello world`
 
 | Type Name | Description                                                  | Example                                 |
 | --------- | ------------------------------------------------------------ | --------------------------------------- |
-| self      | Reference to self in struct methods, can only be used in fn extend |                                         |
-| ptr       | Safe pointer, cannot be null                                | `ptr<person> p = new person()`          |
+| self      | Reference to self in struct methods, declared as the first parameter of the method | `fn person.hello(self)`                 |
+| ref       | Safe pointer, cannot be null                                | `ref<person> p = new person()`          |
 | anyptr    | Unsafe int pointer, equivalent to uintptr, commonly used for C language interaction and unsafe conversion | Any type except float can be converted to anyptr type via as |
-| rawptr    | Unsafe nullable pointer, use `&` load addr syntax to get rawptr, use `*` indirect addr to dereference | `rawptr<int> len_ptr = &len`            |
+| ptr       | Unsafe nullable pointer, use `&` load addr syntax to get ptr, use `*` indirect addr to dereference | `ptr<int> len_ptr = &len`               |
 | union     | Union type, only supports declaration via type definition   | type number = float\|int                |
 | any       | Special union type, union of all types                      |                                         |
+| errset_t  | Error type, declared with errdef                            | `errdef NOT_FOUND`                      |
+| errable   | Return type that may throw an error, `T!` is equivalent to `errable<T,errset_t>` | `fn find():int!`                        |
 
 ## Type Operations
 
