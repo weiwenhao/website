@@ -1052,15 +1052,17 @@ Unlike C language, when using array as parameter in nax it's based on value pass
 throw syntax usage example:
 
 ```nax
-// x wrong usage, can't use throw stmt in a fn without an errable! declaration. example: fn rem(...):void!
+errdef DIVISOR_ZERO 'divisor cannot zero' // errdef declares an error, the description is optional
+
+// x wrong usage, can't use throw stmt in a fn without an errable! declaration. example: fn rem(...):int!
 fn rem(int dividend, int divisor):int {
-	throw errorf('....')
+	throw DIVISOR_ZERO
 }
 
 // v correct usage, function must declare containing errable(!), use `!` symbol to indicate function may throw error
 fn rem(int dividend, int divisor):int! {
 	if divisor == 0 {
-		throw errorf('divisor cannot zero')
+		throw DIVISOR_ZERO
 	}
 	return dividend % divisor
 }
@@ -1069,30 +1071,27 @@ fn rem(int dividend, int divisor):int! {
 You can use catch syntax to catch errors:
 
 ```nax
-var result = rem(10, 0) catch e { // e implements throwable interface, can call related methods
-    println(e.msg())
+var result = rem(10, 0) catch e { // e is errset_t, here e == DIVISOR_ZERO
+    println(e.msg()) // divisor cannot zero
     1 // last expression in catch body has value passing effect, can assign 1 to result
 }
 ```
 
-You can also use try catch to catch multi-line expression errors:
+catch only catches the function call right before it:
 
 ```nax
-try {
-    var a = 1
-    var b = a + 1
-    rem(10, 0)
-    var c = a + b
-} catch e { // e implements throwable interface, can call related methods
-    println('catch err:', e.msg())
+var result = rem(rem(10, 0), 3) catch e { // the error of rem(10, 0) is not caught here, it keeps propagating up
+    0
 }
 ```
 
 If error is not caught, it will propagate up the function call stack until caught by coroutine scheduler and exit the program.
 
 ```nax
+errdef BAR_FAILED 'error in bar'
+
 fn bar():void! {
-    throw errorf('error in bar')
+    throw BAR_FAILED
 }
 
 fn foo():void! {
@@ -1107,32 +1106,33 @@ fn main():void! {
 Compile and run will get error trace stack:
 
 ```nax
-coroutine 'main' uncaught error: 'error in bar' at nax-test/main.n:2:22
+coroutine 'main' uncaught error: main.BAR_FAILED at nax-test/main.n:4:20
 stack backtrace:
 0:	main.bar
-		at nax-test/main.n:2:22
+		at nax-test/main.n:4:20
 1:	main.foo
-		at nax-test/main.n:6:11
+		at nax-test/main.n:8:8
 2:	main.main
-		at nax-test/main.n:10:11
+		at nax-test/main.n:12:8
 ```
 
-> main function as unified program entry automatically adds `errable(!)` by default, no need for additional declaration
+> main function in a .n file as unified program entry automatically adds `errable(!)` by default, no need for additional declaration
 
 ### Design Philosophy
 
-Nax's error handling is based on a design philosophy similar to Rust's `Result<T,E>`, but the actual performance and syntax API design is closer to the try + catch + throw pattern.
+Nax's error handling is based on a design philosophy similar to Rust's `Result<T,E>`, but the actual performance and syntax API design is closer to the throw + catch pattern.
 
 Comparing with Rust:
 
 ```nax
+errdef DIVISOR_ZERO 'divisor cannot zero'
 
-// int! is equivalent to Result<int,err> in rust
+// int! is equivalent to Result<int,errset_t> in rust
 // int? is equivalent to Option<int> in rust
 fn rem(int dividend, int divisor):int! {
 	if divisor == 0 {
-		// equivalent to return Err('xxx')
-		throw errorf('divisor cannot zero')
+		// equivalent to return Err(DIVISOR_ZERO)
+		throw DIVISOR_ZERO
 	}
 	
 	// equivalent to return Ok(xxx)
@@ -1162,33 +1162,70 @@ fn main() {
 
 Since nax automatically performs error destructuring and upward propagation, in most cases you don't need to handle errors at every level, only catch when really needed.
 
-### throwable
+### errdef
 
-throwable is a built-in interface, the expression after throw keyword must implement this interface.
+The error declared by errdef is of type errset_t, use == or match to check the specific error:
 
 ```nax
-import fmt
+errdef NOT_FOUND 'not found'
+errdef TIMEOUT // no description
 
-type throwable = interface{  
-    fn msg():string  
-}  
-  
-type errort:throwable = struct{  
-    string message  
-    bool is_panic  
-}  
-  
-fn errort.msg():string {  
-    return self.message  
-}  
-  
-fn errorf(string format, ...[any] args):ptr<errort> {  
-    var msg = fmt.sprintf(format, ...args)  
-    return new errort(message = msg)  
+fn main() {
+	errdef CLOSED // x errdef can only be declared at the module top level
+
+	var e = NOT_FOUND
+	println(e == NOT_FOUND) // true
+	println(e) // main.NOT_FOUND
+	println(e.msg()) // not found
+	println(TIMEOUT.msg()) // main.TIMEOUT, returns the error name when there is no description
+
+	var code = match e {
+		NOT_FOUND -> 404
+		_ -> 500
+	}
 }
 ```
 
-The return value of built-in function errorf is errort type, which implements the throwable interface, so errorf function can be used with throw keyword. Based on throwable interface, we can define error types more flexibly.
+### errable
+
+`T!` is equivalent to `errable<T,errset_t>`, other types can also be used as the error through errable:
+
+```nax
+fn parse(int at):errable<int,string> {
+	if at < 0 {
+		throw 'negative position'
+	}
+	return at * 2
+}
+
+fn main() {
+	var a = parse(-1) catch msg { // msg is string
+		println(msg) // negative position
+		-1
+	}
+}
+```
+
+An error only propagates up into a function with the same error type, otherwise it needs to be handled with catch:
+
+```nax
+errdef BAD_POSITION
+
+fn load(int at):int! {
+	return parse(at) // x the error type of parse is string, it cannot propagate into load
+}
+
+fn load2(int at):int! {
+	var v = parse(at) catch msg {
+		throw BAD_POSITION // v convert to errset_t and throw again
+	}
+	return v
+}
+
+fn read():int {
+	return parse(1) // x read is not declared errable, the error needs to be handled with catch
+}
+```
 
 ### panic
 
@@ -1201,17 +1238,20 @@ var a = list[4]
 
 Compile and run will get error:
 
-`coroutine 'main' panic: 'index out of vec [4] with length 3' at nax-test/main.n:3:18`
+`panic: 'index out of range [4] with length 3' at nax-test/main.n:3:18`
 
-panic can also be caught with catch or try catch, but since panic does not propagate along the call chain, it must be caught immediately and cannot be caught in upper layer functions of the call chain:
+The panic of an index out of bounds, a map access or an as assertion can be caught with catch, but since panic does not propagate along the call chain, it must be caught immediately and cannot be caught in upper layer functions of the call chain:
 
 ```nax
 // panic catching method is same as error
-var a = list[4] catch e {
+var a = list[4] catch e { // e == INDEX_OUT_OF_RANGE
     println(e.msg())
+    -1
 }
 
-// use built-in panic function to manually throw panic
+// a failed map access gives e == KEY_NOT_FOUND, a failed as assertion gives e == TYPE_ASSERT_FAILED
+
+// use built-in panic function to manually throw panic, this panic cannot be caught
 panic('failed')
 ```
 
