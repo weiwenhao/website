@@ -1896,11 +1896,11 @@ channel is a communication mechanism provided by nax for inter-coroutine communi
 
 ```nax
 // create unbuffered channel
-var ch = chan_new<int>()      // create channel for passing int type data
-var ch_str = chan_new<string>() // create channel for passing string type data
+var ch = chan<int>.new()      // create channel for passing int type data
+var ch_str = chan<string>.new() // create channel for passing string type data
 
 // create buffered channel
-var ch_buf = chan_new<int>(5)  // create channel with buffer size 5
+var ch_buf = chan<int>.new(5)  // create channel with buffer size 5
 
 // send data
 ch.send(42)        // send data to channel
@@ -1919,7 +1919,7 @@ bool closed = ch.is_closed()  // check if coroutine is closed
 var ok = ch.is_successful()   //  in closed state can check if recent read or write operation was successful
 ```
 
-Sending data in closed state will produce error, can use catch to catch. Unfinished chan buf can continue recv, after completion recv again will throw error.
+Sending data in closed state will produce a CHAN_CLOSED error, can use catch to catch. Unfinished chan buf can continue recv, after completion recv again will throw a CHAN_CLOSED error.
 
 channel recv operation supports using for iterator iteration:
 
@@ -1974,7 +1974,7 @@ var value = ch.recv()
 **Using buffered channel to implement rate limiter**
 
 ```nax
-var limiter = chan_new<u8>(10)  // allow maximum 10 concurrent tasks
+var limiter = chan<u8>.new(10)  // allow maximum 10 concurrent tasks
 for u8 i = 0; i < 100; i+=1 {
     limiter.send(i)             // acquire token
     go (fn():void! {
@@ -1987,8 +1987,8 @@ for u8 i = 0; i < 100; i+=1 {
 **Using select to implement timeout control**
 
 ```nax
-var ch = chan_new<string>()
-var timeout = chan_new<bool>()
+var ch = chan<string>.new()
+var timeout = chan<bool>.new()
 
 select {
     ch.on_recv() -> msg {
