@@ -2277,9 +2277,9 @@ Since based on file modules, editor does not detect circular imports, but in act
 
 Besides nax's built-in libc/libuv libraries, we can also reference other static library files in package.toml, compiler will automatically link related architecture static library files. In nax code, declare corresponding function templates through `#linkid` tags and call them. Linker will automatically perform correct linking.
 
-Not only C language, as long as programming languages can generate static libraries, nax can conveniently interact with them. But nax is based on musl libc for static compilation, so static libraries also need to be compiled purely static based on musl libc. Recommend using musl-gcc component to compile static libraries.
+Not only C language, as long as programming languages can generate static libraries, nax can conveniently interact with them. But on linux nax is based on musl libc for static compilation, so static libraries also need to be compiled purely static based on musl libc. Recommend using musl-gcc component to compile static libraries.
 
-Since nax can customize linker and link parameters, static libraries can also be referenced through link parameters, such as:
+Nax uses its built-in ELF/Mach-O/COFF linkers by default, but it can also customize linker and link parameters, so static libraries can also be referenced through link parameters, such as:
 
 ```sh
 nax build --ld '/usr/bin/ld' --ldflags '-nostdlib -static -lm -luv' main.n
@@ -2324,17 +2324,19 @@ Call example:
 ```nax
 // zlib.n
 #linkid gzopen
-fn gzopen(anyptr fname, anyptr mode):anyptr
+pub fn gzopen(anyptr fname, anyptr mode):anyptr
 
 // main.n
-import zlib
+import 'zlib.n'
 import libc
+
+errdef GZOPEN_FAILED 'failed to open gzip file'
 
 fn main() {
     var output = "output.gz"
-    var gzfile = zlib.gzopen(output.to_cstr(), "wb".to_cstr())
+    var gzfile = zlib.gzopen(output.to_cstr() as anyptr, "wb".to_cstr() as anyptr)
     if gzfile == null {
-        throw errorf("failed to open gzip file")
+        throw GZOPEN_FAILED
     }
     // ...
 }
@@ -2347,7 +2349,7 @@ Type mapping relationship between nax and C language:
 | nax type | C type           | Description                                    |
 | ----------- | ---------------- | ---------------------------------------------- |
 | anyptr      | uintptr          | Universal pointer type                         |
-| `rawptr<T>` | T*               | Typed pointer                                  |
+| `ptr<T>`    | T*               | Typed pointer                                  |
 | i8/u8       | int8_t/uint8_t   | 8-bit integer                                  |
 | i16/u16     | int16_t/uint16_t | 16-bit integer                                 |
 | i32/u32     | int32_t/uint32_t | 32-bit integer                                 |
@@ -2365,11 +2367,11 @@ Get C language strings and pointers:
 import libc
 
 var str = "hello"
-libc.cstr ptr = str.to_cstr()  // get string address
-string str2 = ptr.to_string() // cstr convert to nax string
+libc.cstr cs = str.to_cstr()  // get string address
+string str2 = cs.to_string() // cstr convert to nax string
 
-// get rawptr type
-rawptr<tm_t> time_ptr = &time_info
+// get ptr type
+ptr<tm_t> time_ptr = &time_info
 
 // get anyptr type
 // any nax type (except floating point) can be converted to anyptr type
@@ -2378,7 +2380,7 @@ anyptr c_ptr = time_info as anyptr
 
 ### Notes
 
-- C language is memory unsafe, so need to pay special attention to memory-related issues. Using rawptr and anyptr can easily bypass nax programming language's safety checks
+- C language is memory unsafe, so need to pay special attention to memory-related issues. Using ptr and anyptr can easily bypass nax programming language's safety checks
 - Nax programming language is based on cooperative scheduling, when calling blocking C functions like sleep, read, write etc., will cause nax scheduler to block. Scheduler blocking will prevent other coroutines from running and unable to perform GC processing.
 
 ## Formatting
