@@ -688,21 +688,22 @@ The ptr<square> from *self is an unsafe pointer. If the method needs to keep sel
 | 10       | \|      | 1 \| 2             | Bitwise OR        |
 | 11       | &&      | true && true       | Logical AND       |
 | 12       | \|\|    | true \|\| true     | Logical OR        |
-| 13       | =       | a = 1              | Assignment operator |
-| 13       | %=      | a %= 1             | Equivalent to a = a % 1 |
-| 13       | \*=     | a \*= 1            | a = a \* 1        |
-| 13       | /=      | a /= 1             | a = a / 1         |
-| 13       | +=      | a += 1             | a = a + 1         |
-| 13       | -=      | a -= 1             | a = a - 1         |
-| 13       | \|=     | a \|= 1            | a = a \| 1        |
-| 13       | &=      | a &= 1             | a = a & 1         |
-| 13       | ^=      | a ^= 1             | a = a ^ 1         |
-| 13       | \<\<=   | a \<\<= 1          | a = a \<\< 1      |
-| 13       | >>=     | a >>= 1            | a = a >> 1        |
+| 13       | ? :     | a ? b : c          | Ternary operator  |
+| 14       | =       | a = 1              | Assignment operator |
+| 14       | %=      | a %= 1             | Equivalent to a = a % 1 |
+| 14       | \*=     | a \*= 1            | a = a \* 1        |
+| 14       | /=      | a /= 1             | a = a / 1         |
+| 14       | +=      | a += 1             | a = a + 1         |
+| 14       | -=      | a -= 1             | a = a - 1         |
+| 14       | \|=     | a \|= 1            | a = a \| 1        |
+| 14       | &=      | a &= 1             | a = a & 1         |
+| 14       | ^=      | a ^= 1             | a = a ^ 1         |
+| 14       | \<\<=   | a \<\<= 1          | a = a \<\< 1      |
+| 14       | >>=     | a >>= 1            | a = a >> 1        |
 
-& gets address type `rawptr<T>`, rawptr is unsafe raw pointer that allows null. Pointer may dangle or point to invalid memory areas. Developers need to ensure pointer safety themselves, so raw pointers should only be used when necessary, such as when interacting with memory-unsafe languages like C.
+& gets address type `ptr<T>`, ptr is unsafe raw pointer that allows null. Pointer may dangle or point to invalid memory areas. Developers need to ensure pointer safety themselves, so raw pointers should only be used when necessary, such as when interacting with memory-unsafe languages like C.
 
-Nax programming language development recommends using the new keyword for GC heap allocation to get safe pointers.
+Nax programming language development recommends using the new keyword for GC heap allocation to get safe pointers `ref<T>`.
 
 ## Struct
 
