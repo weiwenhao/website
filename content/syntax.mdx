@@ -1663,7 +1663,7 @@ type pair<T, U> = struct {
     U second
 }
 
-type result<T> = T|error    // generic union type
+type result<T> = T|null     // generic union type
 
 type list<T> = [T]         // generic array type
 ```
@@ -1677,14 +1677,15 @@ type wrapper<T> = struct {
 
 // using nested generics
 var w = wrapper<int>{
-    inner = box<int>{value = 42}
+    inner: box<int>{value: 42},
 }
 ```
 
 ### Generic Functions
 
 ```nax
-// generic function declaration
+// generic function declaration, using the + operator needs the addable constraint
+#where T:addable
 fn sum<T>(T a, T b):T {
     return a + b
 }
@@ -1699,33 +1700,32 @@ type box<T> = struct {
     T value
 }
 
-fn box<T>.get():T {
+fn box<T>.get(self):T {
     return self.value
 }
 
-// type parameter method and fn generic conflict, cannot be used simultaneously
-
-fn box<T>.get<U>():U { // x method does not support generic parameters temporarily
+// methods can also declare their own generic parameters
+fn box<T>.dump<U>(self, U prefix) {
+    println(prefix, self.value)
 }
 ```
 
 ### Generic Constraints
 
-> Nax's generic constraints are not yet complete, only validates whether parameters passed to generics satisfy the generic constraint declaration type, but does not validate whether usage in generic functions satisfies generic constraint usage, this issue will be resolved in future updates.
-
-Nax's generic constraints support three types, these three constraint types cannot be combined, only one constraint type can be selected:
+Generic constraints are declared with the #where label, a generic function can only use the methods and operators declared by its constraints:
 
 ```nax
-// union constraint
-type test_union = int|bool|float  
-  
-fn test<T:test_union>(T param) {  
-    println(param)  
+#where T:addable
+fn sum<T>(T a, T b):T {
+    return a + b
 }
 
-// union constraint can be abbreviated
-fn test<T:int|bool|float>(T param) {  
-    println(param)  
+fn sum2<T>(T a, T b):T { // x using the + operator needs the addable constraint
+    return a + b
+}
+
+fn sum3<T:addable>(T a, T b):T { // x generic constraints need to be declared with #where
+    return a + b
 }
 
 // interface constraint
@@ -1733,14 +1733,36 @@ type test_interface = interface{
 	fn bar()
 }  
 type test_interface2 = interface{
-	fn bar()
+	fn car()
 }  
   
-// parameter needs to implement methods contained in interface.
-fn test<T:test_interface&test_interface2>(T param) {  
+// parameter needs to implement methods contained in interface, multiple interface constraints are combined with &
+#where T:test_interface&test_interface2
+fn foo<T>(T param) {  
+    param.bar()
+    param.car()
+}
+
+// constraints of multiple type parameters are separated by ,
+#where T:test_interface,U:numeric
+fn call<T,U>(T param, U n):U {  
+    param.bar()
+    return n * 2
+}
+
+#where T:int|bool|float // x union constraints are not supported
+fn baz<T>(T param) {  
     println(param)  
 }
 ```
+
+Built-in generic constraints:
+
+- equatable supports the == and != operators
+- comparable supports the > >= < <= operators
+- addable supports the + operator
+- numeric supports all numeric operators, and includes addable, comparable, equatable
+- nonvoid the type parameter cannot be void
 
 ### Usage Example
 
@@ -1752,7 +1774,7 @@ type pair<T, U> = struct {
 }
 
 // define generic method
-fn pair<T, U>.swap():(U, T) {
+fn pair<T, U>.swap(self):(U, T) {
     return (self.second, self.first)
 }
 
@@ -1760,7 +1782,7 @@ fn main() {
     // create generic instance
     var p = pair<int, string>{
         first: 42,
-        second: "hello"
+        second: "hello",
     }
     
     // call generic method
