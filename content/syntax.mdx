@@ -658,7 +658,7 @@ s2.grow() // v
 var s3 = square.unit() // v static methods are called through the type name
 ```
 
-The ptr<square> from *self is an unsafe pointer. If the method needs to keep self, for example to use it in another coroutine, please declare it with &self.
+The `ptr<square>` from `*self` is an unsafe pointer. If the method needs to keep self, for example to use it in another coroutine, please declare it with &self.
 
 ## Arithmetic Operators
 
@@ -1834,7 +1834,7 @@ fn baz<T>(T param) {
 Built-in generic constraints:
 
 - equatable supports the == and != operators
-- comparable supports the > >= < <= operators
+- comparable supports the `>` `>=` `<` `<=` operators
 - addable supports the + operator
 - numeric supports all numeric operators, and includes addable, comparable, equatable
 - nonvoid the type parameter cannot be void
