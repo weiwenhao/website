@@ -2505,6 +2505,151 @@ anyptr c_ptr = time_info as anyptr
 - C language is memory unsafe, so need to pay special attention to memory-related issues. Using ptr and anyptr can easily bypass nax programming language's safety checks
 - Nax programming language is based on cooperative scheduling, when calling blocking C functions like sleep, read, write etc., will cause nax scheduler to block. Scheduler blocking will prevent other coroutines from running and unable to perform GC processing.
 
+## X Mode
+
+nax has two run modes, distinguished by the file suffix. .n files include a GC and the whole runtime runs in coroutine scheduling, which suits most application scenarios. .x files use no GC and no coroutines, and manage memory allocation by hand, which suits high-performance scenarios. This mode is called X mode.
+
+```nax
+// main.x
+fn main() {
+    println('hello world')
+}
+```
+
+Memory in X mode is requested and released by hand through allocators. The allocator module provides the heap and arena allocators
+
+```nax
+import allocator as ac
+import allocator.arena
+
+type foo_t = struct{
+    int a
+    float c
+}
+
+fn main() {
+    ptr<foo_t> f = ac.new(foo_t{a: 1, c: 1.1}) // heap allocates memory through malloc
+    println(f.a, f.c)
+    ac.free(f) // release by hand
+
+    var ar = arena.init(4096) // arena requests one block of memory at once and allocates from it
+    defer ar.deinit() // release everything together
+
+    ptr<foo_t> f2 = ar.new(foo_t{a: 2, c: 2.2})
+    println(f2.a, f2.c)
+}
+```
+
+> Memory from an allocator is outside the GC heap and is not scanned by the GC, so in .n do not store values managed by the GC, such as string and vec, in it.
+
+vec and string are created through alloc and need to be released with deinit after use
+
+```nax
+import allocator as ac
+
+fn main() {
+    var list = vec<int>.alloc(&ac.heap, 0, 3) // the default value is 0, the length is 3
+    defer list.deinit()
+    list[0] = 12
+    list.push(100) // grows through the allocator when the capacity is not enough
+    println(list.len(), list[0], list[3])
+
+    string lit = 'hello'
+    var s = string.alloc(&ac.heap, lit.ref(), lit.len()) // copy the string
+    defer s.deinit()
+    println(s, s.len())
+}
+```
+
+.n calls .x through a plain function call
+
+```nax
+// calc.x
+pub fn square(int n):int {
+    return n * n
+}
+
+// main.n
+import 'calc.x'
+
+fn main() {
+    println(calc.square(12)) // 144
+}
+```
+
+.x can only call .n by starting a coroutine with go, and gets the result through the returned future
+
+```nax
+// util.n
+pub fn sum(int n):int {
+    int total = 0
+    for int i = 1; i <= n; i += 1 {
+        total += i
+    }
+    return total
+}
+
+// main.x
+import 'util.n'
+
+fn main() {
+    var n = util.sum(100) // x .x cannot call a function in .n directly
+
+    var fu = go util.sum(100) // v
+    var total = fu.await() catch e {
+        -1
+    }
+    fu.deinit() // the future returned by go in .x is outside the GC heap, release it by hand after use
+    println(total) // 5050
+}
+```
+
+The parameters and the return value of go cannot contain types managed by the GC, and go cannot start a function in .x
+
+```nax
+// util.n
+pub fn size(string s):int {
+    return s.len()
+}
+
+pub fn add(int a, int b):int {
+    return a + b
+}
+
+// main.x
+import 'util.n'
+
+fn work() {
+}
+
+fn main() {
+    var fu = go util.add(1, 2) // v
+    var fu2 = go util.size('nax') // x the parameters and return value cannot be types managed by the GC, such as string, vec and map
+    var fu3 = go work() // x go can only start a function in .n
+}
+```
+
+Unsupported syntax is rejected at compile time
+
+```nax
+fn work() {
+}
+
+fn main() {
+    [int] list = [1, 2, 3] // x vec literals are not supported, create it with vec<int>.alloc
+    var ch = chan<int>.new() // x chan is not supported
+    var f = work // x a function cannot be used as a value
+    int a = 1
+    var f2 = fn() { // x a closure that captures variables is not supported
+        println(a)
+    }
+}
+```
+
+> libc and allocator can be used directly in .x, the other standard library modules are .n files.
+
+> new, string concatenation and map cannot be used in .x for now, they compile but crash at runtime.
+
 ## Formatting
 
 Nax fmt tool has not been developed yet, so need some simple writing conventions.
