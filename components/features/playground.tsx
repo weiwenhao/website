@@ -1,17 +1,36 @@
 'use client';
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import { Play } from "lucide-react";
 import { MONO, naxEditor } from "@/components/features/nax-codemirror";
 
 // The playground server runs on its own box (nginx in front, docker sandboxes behind) with the current nax compiler.
-const API = "https://019f791d26bb77fdba1492fdca11ab05.ap-southeast-1.a8g1v3.xyz/api/playgrounds/run";
+const API =
+  process.env.NEXT_PUBLIC_PLAYGROUND_API ||
+  "https://019f791d26bb77fdba1492fdca11ab05.ap-southeast-1.a8g1v3.xyz/api/playgrounds/run";
 const STORAGE_KEY = "naxPlaygroundCode";
+const RUN_TIMEOUT_MS = 30_000;
 
 const DEFAULT_CODE = `fn main() {
     println('hello world')
 }`;
+
+const readDraft = (): string | null => {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+};
+
+const saveDraft = (value: string) => {
+  try {
+    localStorage.setItem(STORAGE_KEY, value);
+  } catch {
+    // storage may be unavailable (e.g. private browsing or quota exceeded)
+  }
+};
 
 // The landing page hands a program over in the URL hash (#code=...); otherwise the last draft is restored.
 // The playground builds a single main.n, so the editor always holds one .n file.
@@ -19,23 +38,42 @@ export function Playground() {
   const [code, setCode] = useState<string | null>(null);
   const [output, setOutput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const activeRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const shared = new URLSearchParams(window.location.hash.slice(1)).get("code");
     if (shared !== null) {
-      localStorage.setItem(STORAGE_KEY, shared);
+      saveDraft(shared);
       // a reload must not bring the original program back over later edits
       history.replaceState(null, "", window.location.pathname + window.location.search);
     }
-    setCode(shared ?? localStorage.getItem(STORAGE_KEY) ?? DEFAULT_CODE);
+    setCode(shared ?? readDraft() ?? DEFAULT_CODE);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      activeRequest.current?.abort();
+    };
   }, []);
 
   const onChange = (value: string) => {
     setCode(value);
-    localStorage.setItem(STORAGE_KEY, value);
+    saveDraft(value);
   };
 
   const runCode = async () => {
+    if (code === null || isLoading) {
+      return;
+    }
+
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, RUN_TIMEOUT_MS);
+
     setIsLoading(true);
     setOutput("Running...");
 
@@ -44,6 +82,7 @@ export function Playground() {
         method: "POST",
         headers: { "Content-Type": "text/plain" },
         body: code,
+        signal: controller.signal,
       });
 
       if (!response.ok) {
@@ -53,12 +92,32 @@ export function Playground() {
       }
 
       const result = await response.json();
-      setOutput(result.data);
+      setOutput(typeof result.data === "string" ? result.data : "");
     } catch (error) {
+      if (controller.signal.aborted && !timedOut) {
+        return;
+      }
       console.error("Error running code:", error);
-      setOutput(`Error: ${error instanceof Error ? error.message : String(error)}`);
+      const message = timedOut
+        ? "Request timed out"
+        : error instanceof Error
+          ? error.message
+          : String(error);
+      setOutput(`Error: ${message}`);
     } finally {
-      setIsLoading(false);
+      clearTimeout(timeoutId);
+      if (activeRequest.current === controller) {
+        activeRequest.current = null;
+        setIsLoading(false);
+      }
+    }
+  };
+
+  const handleEditorKeyDown = (e: React.KeyboardEvent) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+      e.preventDefault();
+      e.stopPropagation();
+      void runCode();
     }
   };
 
@@ -76,14 +135,15 @@ export function Playground() {
             <button
               type="button"
               onClick={runCode}
-              disabled={isLoading}
+              disabled={isLoading || code === null}
+              title="Run (Ctrl/Cmd + Enter)"
               className="inline-flex h-9 items-center gap-2 self-center border-2 border-nax-red bg-nax-red px-5 text-[14px] font-semibold text-white transition hover:bg-[#D93A36] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60"
             >
               {isLoading ? "Running..." : "Run"}
               <Play aria-hidden className="h-3.5 w-3.5 fill-current" />
             </button>
           </div>
-          <div className="min-h-0 flex-1">
+          <div className="min-h-0 flex-1" onKeyDownCapture={handleEditorKeyDown}>
             {code !== null && (
               <CodeMirror
                 value={code}

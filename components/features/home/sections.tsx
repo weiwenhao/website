@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { CodeSnippet } from "@/components/features/home/code-snippet";
 
 type Tone = "paper" | "ink" | "red";
@@ -44,7 +43,7 @@ function Chip({ children }: { children: string }) {
 // The first three cards are the site's original ones, texts unchanged; the fourth is the two run modes, worded as a list of noun phrases like the others. They sit on the red band, each in its own box.
 const PILLARS = [
   { title: "Lightweight & Concise & Natural", text: "Lightweight, concise, consistent syntax design, easy to master and quickly get started" },
-  { title: "Safe & Reliable", text: "Strong typing, static analysis and compilation, memory safety, exception handling, easily write safe and reliable software" },
+  { title: "Safe & Reliable", text: "Strong typing, static analysis and compilation, memory safety, typed error handling, easily write safe and reliable software" },
   {
     title: "High Performance",
     text: "High-performance GC implementation, high-performance shared stack coroutine implementation, libuv-based network IO, runtime implemented in pure C",
@@ -192,7 +191,7 @@ export function ProjectList() {
 
 function Sponsor({ name, special = false }: { name: string; special?: boolean }) {
   const chip = (
-    <Link
+    <a
       href={`https://github.com/${name}`}
       target="_blank"
       rel="noopener noreferrer"
@@ -201,12 +200,12 @@ function Sponsor({ name, special = false }: { name: string; special?: boolean })
       }`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`https://github.com/${name}.png`} alt={`${name} logo`} className="h-9 w-9 rounded-full" />
+      <img src={`https://github.com/${name}.png`} alt={`${name} logo`} width={36} height={36} loading="lazy" className="h-9 w-9 rounded-full" />
       <span className="font-mono text-[13px] text-[#2F3437]">{name}</span>
-    </Link>
+    </a>
   );
 
-  // The special sponsor wears a ring of the whole color spectrum instead of the ink border; `.nax-rainbow` is defined in the page's <style>.
+  // The special sponsor wears a ring of the whole color spectrum instead of the ink border; `.nax-rainbow` is defined in globals.css.
   return special ? <div className="nax-rainbow rounded-full p-[3px]">{chip}</div> : chip;
 }
 

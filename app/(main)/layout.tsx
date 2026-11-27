@@ -1,14 +1,9 @@
 import type { Metadata } from "next";
-import { Outfit } from "next/font/google";
 import "@/globals.css";
 import Link from 'next/link';
 import { Github, Twitter } from 'lucide-react';
 import { Header } from "@/components/features/header";
-
-const font = Outfit({
-  weight: "400",
-  subsets: ["latin"]
-});
+import { ibmPlexMono, outfit } from "@/lib/fonts";
 
 
 export const metadata: Metadata = {
@@ -22,8 +17,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${font.className}`}>
-      <body className="antialiased min-h-screen flex flex-col font-body">
+    <html lang="en" className={`${outfit.variable} ${ibmPlexMono.variable}`}>
+      <body className="antialiased min-h-screen flex flex-col font-sans">
         {/* Header */}
         <Header />
 
@@ -73,39 +68,46 @@ export default function RootLayout({
                     </Link>
                   </li>
                   <li>
-                    <Link href="https://github.com/naxlang/nax/tree/master/tests/features/cases" className="text-sm hover:text-primary">
+                    <a
+                      href="https://github.com/naxlang/nax/tree/master/tests/features/cases"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm hover:text-primary"
+                    >
                       Examples
-                    </Link>
+                    </a>
                   </li>
                   <li>
-                    <Link
+                    <a
                       href="https://github.com/weiwenhao/website"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-sm hover:text-primary"
                     >
                       Edit on GitHub
-                    </Link>
+                    </a>
                   </li>
                 </ul>
               </div>
               <div>
                 <h3 className="font-semibold mb-3">Social Media</h3>
                 <div className="flex items-center gap-4">
-                  <Link
+                  <a
                     href="https://github.com/naxlang/nax"
                     target="_blank"
+                    rel="noopener noreferrer"
                     className="hover:text-primary"
                   >
                     <Github className="h-5 w-5" />
-                  </Link>
-                  <Link
+                  </a>
+                  <a
                     href="https://x.com/nature_lang"
                     target="_blank"
+                    rel="noopener noreferrer"
                     className="hover:text-primary"
                   >
                     <Twitter className="h-5 w-5" />
-                  </Link>
+                  </a>
                   <div className="flex items-center gap-2">
                     <span className="text-sm">WeChat Group:</span>
                     <span className="text-sm text-muted-foreground">nature-lang</span>
