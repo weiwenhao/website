@@ -30,7 +30,12 @@ export default {
   		},
   		colors: {
 			'nax-red': '#ED4845',
+			'nax-red-deep': '#D43835',
 			'nax-blue': '#3170A7',
+			'nax-paper': '#FAFAF8',
+			'nax-paper-2': '#F0F0EE',
+			'nax-ink': '#0E0E10',
+			'nax-ink-2': '#161618',
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {

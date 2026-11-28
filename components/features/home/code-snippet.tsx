@@ -35,8 +35,8 @@ export function CodeSnippet({
                 {showLineNumbers && (
                   <span
                     aria-hidden="true"
-                    className={`mr-4 inline-block w-5 shrink-0 select-none text-right text-[11.5px] tabular-nums ${
-                      theme === "dark" ? "text-slate-600" : "text-slate-300"
+                    className={`mr-5 inline-block w-5 shrink-0 select-none text-right text-[11px] tabular-nums ${
+                      theme === "dark" ? "text-[#FAFAF8]/25" : "text-[#0E0E10]/25"
                     }`}
                   >
                     {i + 1}

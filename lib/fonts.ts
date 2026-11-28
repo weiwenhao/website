@@ -1,13 +1,13 @@
 import { IBM_Plex_Mono, Outfit } from "next/font/google";
 
 export const outfit = Outfit({
-  weight: ["400", "500", "600", "700"],
+  weight: ["300", "400", "500", "600", "700"],
   subsets: ["latin"],
   variable: "--font-outfit",
 });
 
 export const ibmPlexMono = IBM_Plex_Mono({
-  weight: ["400", "500", "600"],
+  weight: ["300", "400", "500", "600"],
   style: ["normal", "italic"],
   subsets: ["latin"],
   variable: "--font-ibm-plex-mono",

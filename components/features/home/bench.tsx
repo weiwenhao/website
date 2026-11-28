@@ -1,6 +1,5 @@
 // Benchmark charts for the landing page, on the ink band. The numbers are the ones in the nax README (Nax v0.7.2).
-// One metric per chart (a time and a memory figure never share an axis). Nax is the one accent
-// color, the rest are neutral gray; every bar is labeled at its tip and every chart has a table twin.
+// One metric per chart; zero-based scales; Nax is the single accent bar; every chart has an accessible sr-only table twin.
 
 type Row = { name: string; value: number; label: string };
 
@@ -12,7 +11,6 @@ type Chart = {
   rows: Row[];
 };
 
-// Three headline figures taken from the charts below.
 const STATS = [
   { value: "~73", unit: "ms", label: "100 million C function calls (sqrt)", note: "Go ~2,178 ms" },
   { value: "~969", unit: "MB", label: "Peak memory of 1 million coroutines", note: "Go ~2,580 MB" },
@@ -90,29 +88,31 @@ const CHARTS: Chart[] = [
 function BarChart({ chart }: { chart: Chart }) {
   const max = Math.max(...chart.rows.map((r) => r.value));
   return (
-    <figure aria-labelledby={`bench-${chart.id}`} className="border border-white/20 p-6 sm:p-7">
+    <figure aria-labelledby={`bench-${chart.id}`} className="border-t border-[#FAFAF8]/15 pt-5">
       <figcaption>
-        <h3 id={`bench-${chart.id}`} className="text-[16px] font-bold text-white">
+        <h3 id={`bench-${chart.id}`} className="text-[15px] font-medium text-[#FAFAF8]">
           {chart.title}
         </h3>
       </figcaption>
 
-      <div aria-hidden="true" className="mt-7 space-y-3.5">
+      <div aria-hidden="true" className="mt-6 space-y-3.5">
         {chart.rows.map((row) => {
           const isNax = row.name === "Nax";
           return (
-            <div key={row.name} className="grid grid-cols-[3.75rem_minmax(0,1fr)_5.25rem] items-center gap-3">
-              <span className={`text-[13px] ${isNax ? "font-bold text-white" : "text-zinc-400"}`}>{row.name}</span>
-              <div className="min-w-0">
+            <div key={row.name} className="grid grid-cols-[3.5rem_minmax(0,1fr)_5rem] items-center gap-3">
+              <span className={`text-[12.5px] ${isNax ? "font-semibold text-[#FAFAF8]" : "text-[#FAFAF8]/50"}`}>
+                {row.name}
+              </span>
+              <div className="h-2.5 min-w-0 bg-[#FAFAF8]/[0.05]">
                 <div
                   title={`${row.name}: ${row.label} ${chart.unit}`}
-                  className={`h-3 min-w-[4px] ${isNax ? "bg-nax-red" : "bg-zinc-600"}`}
+                  className={`h-full min-w-[3px] ${isNax ? "bg-nax-red" : "bg-[#FAFAF8]/25"}`}
                   style={{ width: `${(row.value / max) * 100}%` }}
                 />
               </div>
               <span
-                className={`whitespace-nowrap text-right font-mono text-[12.5px] tabular-nums ${
-                  isNax ? "font-semibold text-white" : "text-zinc-400"
+                className={`whitespace-nowrap text-right font-mono text-[12px] tabular-nums ${
+                  isNax ? "font-medium text-[#FAFAF8]" : "text-[#FAFAF8]/50"
                 }`}
               >
                 {row.label}
@@ -148,38 +148,39 @@ function BarChart({ chart }: { chart: Chart }) {
 export function Benchmarks() {
   return (
     <div>
-      <dl className="grid grid-cols-1 gap-5 md:grid-cols-3">
+      <dl className="grid grid-cols-1 gap-8 md:grid-cols-3 lg:gap-10">
         {STATS.map((s) => (
-          <div key={s.label} className="min-w-0 border-2 border-white p-6 xl:p-8">
-            <dt className="text-[14px] text-zinc-400">{s.label}</dt>
+          <div key={s.label} className="min-w-0 border-t-2 border-[#FAFAF8]/85 pt-5">
+            <dt className="text-[13.5px] text-[#FAFAF8]/55">{s.label}</dt>
             <dd className="mt-4">
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <span className="text-[48px] font-bold leading-none tracking-[-0.04em] text-nax-red md:text-[36px] lg:text-[48px] xl:text-[60px]">
+                <span className="font-sans text-[42px] font-light leading-none tracking-[-0.04em] tabular-nums text-nax-red lg:text-[50px]">
                   {s.value}
                 </span>
-                <span className="text-base text-zinc-300 xl:text-lg">{s.unit}</span>
+                <span className="font-mono text-[14px] text-[#FAFAF8]/60">{s.unit}</span>
               </div>
-              <div className="mt-4 text-[15px] text-zinc-400">{s.note}</div>
+              <div className="mt-3 text-[14px] text-[#FAFAF8]/50">{s.note}</div>
             </dd>
           </div>
         ))}
       </dl>
 
-      <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-14 grid grid-cols-1 gap-x-10 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
         {CHARTS.map((chart) => (
           <BarChart key={chart.id} chart={chart} />
         ))}
       </div>
 
-      <p className="mt-8 text-[13px] leading-[1.9] text-zinc-400">
-        Environment: Nax v0.7.2, Go 1.25.5, Rust 1.92.0, Node.js v25.2.0, Linux virtual machine (aarch64, Apple M4, 9 cores, 8 GB).
+      <p className="mt-12 border-t border-[#FAFAF8]/[0.12] pt-5 text-[13px] leading-[1.9] text-[#FAFAF8]/50">
+        Environment: Nax v0.7.2, Go 1.25.5, Rust 1.92.0, Node.js v25.2.0, Linux virtual machine (aarch64, Apple M4, 9
+        cores, 8 GB).
         <br className="hidden sm:inline" />
         The full data and the methods are in the{" "}
         <a
           href="https://github.com/nature-lang/benchmark"
           target="_blank"
           rel="noopener noreferrer"
-          className="underline underline-offset-2 transition-colors hover:text-nax-red"
+          className="text-[#FAFAF8]/80 underline underline-offset-4 transition-colors hover:text-nax-red"
         >
           benchmark repository
         </a>

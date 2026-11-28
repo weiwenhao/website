@@ -137,7 +137,7 @@ const ListItem = React.forwardRef<
   React.ComponentPropsWithoutRef<"a">
 >(({ className, title, children, href, ...props }, ref) => {
   const linkClassName = cn(
-    "block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
+    "block select-none space-y-1 rounded-none p-3 leading-none no-underline outline-none transition-colors hover:bg-[#F0F0EE] hover:text-[#0E0E10] focus:bg-[#F0F0EE] focus:text-[#0E0E10]",
     className
   )
   const content = (

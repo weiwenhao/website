@@ -6,19 +6,20 @@ import { LanguageSwitcher } from "@/components/features/language-switcher";
 
 export function Header() {
   return (
-    <header className="border-b">
-      <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-8">
-          <Link href="/" className="flex items-center">
-            {/* the horizontal lockup: the unchanged icon and the wordmark outlined from Outfit Bold in the brand red, drawn together */}
+    <header className="sticky top-0 z-40 border-b border-[#0E0E10]/[0.12] bg-[#FAFAF8]/95 backdrop-blur-sm">
+      <div className="container mx-auto flex h-16 items-center justify-between px-4 sm:px-6">
+        <div className="flex items-center gap-5 lg:gap-7">
+          <Link href="/" className="flex items-center gap-3">
+            {/* Horizontal lockup: original geometric emblem + Outfit Bold wordmark in brand red */}
             <Image
               src="/logo-horizontal.svg"
               alt="Nax Logo"
-              width={99}
-              height={36}
+              width={94}
+              height={34}
               priority
             />
           </Link>
+          <span aria-hidden className="hidden h-4 w-px bg-[#0E0E10]/15 md:block" />
           <LandingNav />
         </div>
         <div className="flex items-center gap-2">
@@ -27,9 +28,10 @@ export function Header() {
             href="https://github.com/naxlang/nax"
             target="_blank"
             rel="noopener noreferrer"
-            className="p-2 hover:text-primary"
+            aria-label="Nax on GitHub"
+            className="inline-flex h-8 w-8 items-center justify-center border border-transparent text-[#252524] transition-colors hover:border-[#0E0E10]/15 hover:text-[#0E0E10]"
           >
-            <Github className="h-5 w-5" />
+            <Github className="h-[18px] w-[18px]" />
           </a>
           <a
             target="_blank"
@@ -44,4 +46,4 @@ export function Header() {
       </div>
     </header>
   );
-} 
+}

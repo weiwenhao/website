@@ -7,19 +7,19 @@ import { CodeBlock, type Mode } from "@/components/features/code-block";
 // Hero entrance helper; the keyframes live in globals.css.
 const rise = (i: number) => ({ "--i": i }) as React.CSSProperties;
 
-// n is the paper hero, x the ink one. The red panel and the red button stay the same in both.
+// n is the Swiss paper hero, x the ink one. The red panel and the red button stay consistent in both.
 const THEME = {
   n: {
-    section: "bg-white",
-    text: "text-[#2F3437]",
-    strong: "text-[#111112]",
-    secondary: "border-[#111112] text-[#111112] hover:bg-[#111112] hover:text-white",
+    section: "bg-[#FAFAF8]",
+    text: "text-[#525252]",
+    strong: "text-[#0E0E10]",
+    secondary: "border-[#0E0E10] text-[#0E0E10] hover:bg-[#0E0E10] hover:text-[#FAFAF8]",
   },
   x: {
-    section: "bg-[#111112]",
+    section: "bg-[#0E0E10]",
     text: "text-zinc-300",
-    strong: "text-white",
-    secondary: "border-white text-white hover:bg-white hover:text-[#111112]",
+    strong: "text-[#FAFAF8]",
+    secondary: "border-[#FAFAF8] text-[#FAFAF8] hover:bg-[#FAFAF8] hover:text-[#0E0E10]",
   },
 };
 
@@ -32,12 +32,12 @@ export function Hero() {
 
   return (
     <section className={`relative isolate overflow-hidden transition-colors duration-500 ${t.section}`}>
-      {/* the red panel behind the right half, dotted like the ellipsis and fading out at the edge it shares with the band below */}
+      {/* Right-half red panel, dotted to echo the ellipsis and fading seamlessly into the red band below */}
       <div aria-hidden className="absolute inset-y-0 right-0 -z-10 hidden w-1/2 bg-[#D93A36] lg:block">
-        <div className="absolute inset-0 [background-image:radial-gradient(rgba(0,0,0,0.18)_1.5px,transparent_1.5px)] [background-size:18px_18px] [mask-image:linear-gradient(to_bottom,#000_45%,transparent)]" />
+        <div className="absolute inset-0 [background-image:radial-gradient(rgba(0,0,0,0.16)_1.25px,transparent_1.25px)] [background-size:18px_18px] [mask-image:linear-gradient(to_bottom,#000_45%,transparent)]" />
       </div>
 
-      <div className="container mx-auto px-4 pb-24 pt-14 lg:pb-32 lg:pt-20">
+      <div className="container mx-auto px-4 pb-24 pt-14 sm:px-6 lg:pb-32 lg:pt-20">
         <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-5">
             <h1
@@ -49,25 +49,27 @@ export function Hero() {
 
             <p
               style={rise(1)}
-              className={`nax-rise mt-9 max-w-[30em] text-pretty text-[19px] leading-[1.9] transition-colors duration-500 sm:text-xl sm:leading-[1.9] ${t.text}`}
+              className={`nax-rise mt-9 max-w-[30em] text-pretty text-[18.5px] leading-[1.88] transition-colors duration-500 sm:text-[19.5px] sm:leading-[1.88] ${t.text}`}
             >
               A general-purpose system programming language and compiler, designed to build high-performance, safe, and
               reliable <span className="whitespace-nowrap">cross-platform</span> software in a{" "}
-              <span className={`whitespace-nowrap font-semibold transition-colors duration-500 ${t.strong}`}>concise and elegant</span>{" "}
+              <span className={`whitespace-nowrap font-semibold transition-colors duration-500 ${t.strong}`}>
+                concise and elegant
+              </span>{" "}
               way.
             </p>
 
             <div style={rise(2)} className="nax-rise mt-10 flex flex-wrap items-center gap-3">
               <Link
                 href="/docs/get-started"
-                className="inline-flex h-12 items-center gap-2 border-2 border-nax-red bg-nax-red px-7 text-[15px] font-semibold text-white transition hover:bg-[#D93A36] active:scale-[0.98]"
+                className="inline-flex h-12 items-center gap-2 border border-nax-red bg-nax-red px-7 text-[15px] font-medium text-white transition hover:border-[#D43835] hover:bg-[#D43835] active:scale-[0.98]"
               >
                 Get Started
                 <span aria-hidden>→</span>
               </Link>
               <Link
                 href="/playground"
-                className={`inline-flex h-12 items-center border-2 px-7 text-[15px] font-semibold transition active:scale-[0.98] ${t.secondary}`}
+                className={`inline-flex h-12 items-center border px-7 text-[15px] font-medium transition active:scale-[0.98] ${t.secondary}`}
               >
                 Try in Browser
               </Link>

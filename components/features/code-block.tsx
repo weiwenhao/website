@@ -11,9 +11,8 @@ export type Mode = PlaygroundMode;
 
 const MODES: Mode[] = ["n", "x"];
 
-// The tabs of each run mode, labeled with the example ids from examples.ts, left in English. The five in the middle are
-// language features that both modes support, so they appear in both lists in the same order. The last tab shows how the
-// mode calls the other one.
+// The tabs of each run mode, labeled with the example ids from examples.ts.
+// The five in the middle are language features supported by both modes; the last tab shows cross-mode interop.
 const SHARED = ["error", "nullable", "match", "generics", "interface"];
 const IDS: Record<Mode, string[]> = {
   n: ["http", "coroutine", "channel", "json", ...SHARED, "interop"],
@@ -28,55 +27,55 @@ type RunState =
   | { kind: "done"; output: string; elapsedMs: number }
   | { kind: "error"; message: string };
 
-// n is the light editor, x the dark one; the hero switches both together.
+// n is the paper editor, x the ink one; both stay strictly zero-radius to match the Swiss grid.
 const THEME = {
   n: {
     snippet: "light" as const,
-    frame: "border-black/10 bg-white shadow-[0_40px_90px_-30px_rgba(70,12,10,0.55)]",
-    line: "border-[#EFEFED]",
-    dot: "bg-[#DEDEDA]",
-    bar: "bg-[#F4F3F0]",
-    file: "text-[#6B6A67] hover:text-[#111111]",
-    fileOn: "bg-white text-[#111111]",
-    copy: "text-[#6B6A67] hover:text-[#111111]",
-    iconBtn: "text-[#6B6A67] hover:bg-black/[0.06] hover:text-[#111111]",
-    tabs: "bg-white",
-    tab: "text-[#6B6A67] hover:text-[#111111]",
-    tabOn: "font-medium text-[#111111]",
+    frame: "border-[#0E0E10]/20 bg-[#FAFAF8] shadow-[10px_10px_0_0_rgba(14,14,16,0.16)]",
+    line: "border-[#0E0E10]/10",
+    bar: "bg-[#F0F0EE]",
+    spec: "text-[#737373]",
+    file: "text-[#525252] hover:text-[#0E0E10]",
+    fileOn: "bg-[#FAFAF8] text-[#0E0E10]",
+    copy: "text-[#525252] hover:text-[#0E0E10]",
+    iconBtn: "text-[#525252] hover:bg-[#0E0E10]/[0.06] hover:text-[#0E0E10]",
+    tabs: "bg-[#FAFAF8]",
+    tab: "text-[#737373] hover:text-[#0E0E10]",
+    tabOn: "font-medium text-[#0E0E10]",
     underline: "bg-nax-red",
-    scroll: "[scrollbar-color:#D4D4D0_transparent]",
-    out: "bg-[#FBFBFA]",
-    cmd: "text-[#6B6A67]",
-    cmdHover: "hover:text-[#111111]",
-    prompt: "text-[#9A9894]",
-    result: "text-[#111111]",
-    muted: "text-[#6B6A67]",
-    run: "text-[#111112] hover:text-nax-red",
+    scroll: "[scrollbar-color:#D4D4D2_transparent]",
+    out: "bg-[#F0F0EE]/85",
+    cmd: "text-[#525252]",
+    cmdHover: "hover:text-[#0E0E10]",
+    prompt: "text-[#A3A3A3]",
+    result: "text-[#0E0E10]",
+    muted: "text-[#737373]",
+    run: "text-[#0E0E10] hover:text-nax-red",
     error: "text-[#CF222E]",
     live: "text-[#116329]",
   },
   x: {
     snippet: "dark" as const,
-    frame: "border-white/10 bg-[#171718] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.75)]",
-    line: "border-white/[0.08]",
-    dot: "bg-white/15",
-    bar: "bg-[#0E0E0F]",
-    file: "text-zinc-500 hover:text-zinc-200",
-    fileOn: "bg-[#171718] text-white",
-    copy: "text-zinc-400 hover:text-white",
-    iconBtn: "text-zinc-400 hover:bg-white/[0.08] hover:text-white",
-    tabs: "bg-[#171718]",
-    tab: "text-zinc-400 hover:text-white",
-    tabOn: "font-medium text-white",
+    frame: "border-[#FAFAF8]/15 bg-[#141416] shadow-[10px_10px_0_0_rgba(237,72,69,0.22)]",
+    line: "border-[#FAFAF8]/10",
+    bar: "bg-[#0B0B0D]",
+    spec: "text-[#FAFAF8]/45",
+    file: "text-[#FAFAF8]/45 hover:text-[#FAFAF8]/85",
+    fileOn: "bg-[#141416] text-[#FAFAF8]",
+    copy: "text-[#FAFAF8]/55 hover:text-[#FAFAF8]",
+    iconBtn: "text-[#FAFAF8]/55 hover:bg-[#FAFAF8]/[0.08] hover:text-[#FAFAF8]",
+    tabs: "bg-[#141416]",
+    tab: "text-[#FAFAF8]/45 hover:text-[#FAFAF8]",
+    tabOn: "font-medium text-[#FAFAF8]",
     underline: "bg-nax-red",
     scroll: "[scrollbar-color:#3A3A3E_transparent]",
-    out: "bg-[#121213]",
-    cmd: "text-zinc-400",
-    cmdHover: "hover:text-zinc-100",
-    prompt: "text-zinc-600",
-    result: "text-zinc-100",
-    muted: "text-zinc-400",
-    run: "text-zinc-100 hover:text-nax-red",
+    out: "bg-[#0E0E10]",
+    cmd: "text-[#FAFAF8]/60",
+    cmdHover: "hover:text-[#FAFAF8]",
+    prompt: "text-[#FAFAF8]/30",
+    result: "text-[#FAFAF8]",
+    muted: "text-[#FAFAF8]/50",
+    run: "text-[#FAFAF8] hover:text-nax-red",
     error: "text-[#FF7B72]",
     live: "text-[#9FE3B6]",
   },
@@ -84,7 +83,6 @@ const THEME = {
 
 // The hero code window. Every band keeps a fixed height so switching modes, tabs, or running live never shifts the hero.
 export function CodeBlock({ mode, onModeChange }: { mode: Mode; onModeChange: (mode: Mode) => void }) {
-  // each mode remembers the example tab that was open last
   const [picked, setPicked] = useState<Record<Mode, string>>({ n: IDS.n[0], x: IDS.x[0] });
   const [copied, setCopied] = useState(false);
   const [runState, setRunState] = useState<RunState>({ kind: "idle" });
@@ -185,13 +183,9 @@ export function CodeBlock({ mode, onModeChange }: { mode: Mode; onModeChange: (m
   const isRunning = runState.kind === "running";
 
   return (
-    <div className={`overflow-hidden rounded-xl border transition-colors duration-500 ${t.frame}`}>
-      <div className={`flex h-11 items-stretch border-b pl-3 pr-3 transition-colors duration-500 sm:pl-4 sm:pr-4 ${t.line} ${t.bar}`}>
-        <div className="mr-4 hidden items-center gap-1.5 sm:flex" aria-hidden>
-          <span className={`h-2.5 w-2.5 rounded-full transition-colors duration-500 ${t.dot}`} />
-          <span className={`h-2.5 w-2.5 rounded-full transition-colors duration-500 ${t.dot}`} />
-          <span className={`h-2.5 w-2.5 rounded-full transition-colors duration-500 ${t.dot}`} />
-        </div>
+    <div className={`overflow-hidden rounded-none border transition-all duration-500 ${t.frame}`}>
+      {/* Chrome top bar: sharp file tabs + architectural mode spec + action icons */}
+      <div className={`flex h-11 items-stretch border-b pr-2.5 transition-colors duration-500 sm:pr-3 ${t.line} ${t.bar}`}>
         <div role="tablist" aria-label="Run modes" className="flex shrink-0 items-stretch">
           {MODES.map((m) => {
             const selected = m === mode;
@@ -203,8 +197,8 @@ export function CodeBlock({ mode, onModeChange }: { mode: Mode; onModeChange: (m
                 aria-selected={selected}
                 aria-controls="hero-panel"
                 onClick={() => onModeChange(m)}
-                className={`relative -mb-px flex items-center whitespace-nowrap border-x border-t-2 px-3.5 font-mono text-[13px] transition-colors duration-300 sm:px-5 ${
-                  selected ? `${t.line} border-t-nax-red ${t.fileOn}` : `border-transparent ${t.file}`
+                className={`relative -mb-px flex items-center whitespace-nowrap border-r border-t-2 px-4 font-mono text-[13px] transition-colors duration-300 sm:px-5 ${
+                  selected ? `${t.line} border-t-nax-red font-medium ${t.fileOn}` : `border-t-transparent ${t.line} ${t.file}`
                 }`}
               >
                 main<span className="text-nax-red">.{m}</span>
@@ -212,7 +206,8 @@ export function CodeBlock({ mode, onModeChange }: { mode: Mode; onModeChange: (m
             );
           })}
         </div>
-        <div className="ml-auto flex shrink-0 items-center gap-1 self-center">
+
+        <div className="ml-auto flex shrink-0 items-center gap-0.5 self-center">
           {example.browser && (
             <Link
               href={
@@ -222,7 +217,7 @@ export function CodeBlock({ mode, onModeChange }: { mode: Mode; onModeChange: (m
               }
               title="Open in Playground"
               aria-label="Open in Playground"
-              className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors ${t.iconBtn}`}
+              className={`inline-flex h-7 w-7 items-center justify-center rounded-none transition-colors ${t.iconBtn}`}
             >
               <ExternalLink aria-hidden className="h-3.5 w-3.5" />
             </Link>
@@ -232,13 +227,14 @@ export function CodeBlock({ mode, onModeChange }: { mode: Mode; onModeChange: (m
             onClick={copy}
             title={copied ? "Copied" : "Copy"}
             aria-label={copied ? "Copied" : "Copy"}
-            className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors ${copied ? t.live : t.iconBtn}`}
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-none transition-colors ${copied ? t.live : t.iconBtn}`}
           >
             {copied ? <Check aria-hidden className="h-3.5 w-3.5" /> : <Copy aria-hidden className="h-3.5 w-3.5" />}
           </button>
         </div>
       </div>
 
+      {/* Single-row syntax example tabs */}
       <div
         role="tablist"
         aria-label="Syntax examples"
@@ -255,7 +251,7 @@ export function CodeBlock({ mode, onModeChange }: { mode: Mode; onModeChange: (m
               aria-selected={selected}
               aria-controls="hero-panel"
               onClick={() => setPicked((p) => ({ ...p, [mode]: id }))}
-              className={`relative shrink-0 whitespace-nowrap px-2.5 text-[13px] transition-colors ${selected ? t.tabOn : t.tab}`}
+              className={`relative shrink-0 whitespace-nowrap px-2.5 font-mono text-[12px] tracking-[0.02em] transition-colors ${selected ? t.tabOn : t.tab}`}
             >
               {id}
               {selected && <span aria-hidden className={`absolute inset-x-2.5 bottom-0 h-[2px] ${t.underline}`} />}
@@ -264,15 +260,17 @@ export function CodeBlock({ mode, onModeChange }: { mode: Mode; onModeChange: (m
         })}
       </div>
 
+      {/* Fixed-height code panel with Swiss tabular line numbers */}
       <div
         role="tabpanel"
         id="hero-panel"
         aria-labelledby={`hero-tab-${mode}-${activeId}`}
-        className={`h-[448px] overflow-auto px-5 py-4 [scrollbar-width:thin] ${t.scroll}`}
+        className={`h-[456px] overflow-auto px-5 py-4 [scrollbar-width:thin] ${t.scroll}`}
       >
-        <CodeSnippet code={example.code} theme={t.snippet} className="text-[13px] leading-[1.75]" />
+        <CodeSnippet code={example.code} theme={t.snippet} showLineNumbers className="text-[13px] leading-[1.75]" />
       </div>
 
+      {/* Fixed-height terminal output bar */}
       <div
         className={`flex h-[104px] flex-col border-t px-5 py-3 font-mono text-[12.5px] leading-6 transition-colors duration-500 ${t.line} ${t.out}`}
       >
@@ -297,7 +295,7 @@ export function CodeBlock({ mode, onModeChange }: { mode: Mode; onModeChange: (m
           {example.browser && (
             <div className="flex shrink-0 items-center gap-3">
               {runState.kind === "done" && (
-                <span className={`font-sans text-[11.5px] font-medium tabular-nums ${t.live}`}>
+                <span className={`font-mono text-[11px] font-medium tabular-nums ${t.live}`}>
                   {(runState.elapsedMs / 1000).toFixed(1)}s
                 </span>
               )}
@@ -305,7 +303,7 @@ export function CodeBlock({ mode, onModeChange }: { mode: Mode; onModeChange: (m
                 type="button"
                 onClick={runLive}
                 disabled={isRunning}
-                className={`inline-flex items-center gap-1.5 font-sans text-[12.5px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 ${
+                className={`inline-flex items-center gap-1.5 font-mono text-[11.5px] font-medium uppercase tracking-[0.08em] transition-colors disabled:pointer-events-none disabled:opacity-50 ${
                   runState.kind === "done" || runState.kind === "error" ? t.copy : t.run
                 }`}
               >
