@@ -62,19 +62,19 @@ fn main() {
     file: "main.n",
     browser: true,
     cmd: "nax build main.n && ./main",
-    output: "perimeter = 60",
-    code: `type box<T, U> = struct {
-    T width
-    U length
+    output: "30 4.000000",
+    code: `type box<T> = struct {
+    T value
 }
 
-fn box<T, U>.perimeter(self):T {
-    return (self.width + self.length as T) * 2
+#where T:addable
+fn sum<T>(T a, T b):T {
+    return a + b
 }
 
 fn main() {
-    var b = box<i16, i32>{width: 10, length: 20}
-    println('perimeter =', b.perimeter())
+    var b = box<int>{value: sum(10, 20)}
+    println(b.value, sum(1.5, 2.5))
 }`,
   },
   {
@@ -365,19 +365,19 @@ fn main() {
     file: "main.x",
     browser: true,
     cmd: "nax build main.x && ./main",
-    output: "perimeter = 60",
-    code: `type box<T, U> = struct {
-    T width
-    U length
+    output: "30 4.000000",
+    code: `type box<T> = struct {
+    T value
 }
 
-fn box<T, U>.perimeter(self):T {
-    return (self.width + self.length as T) * 2
+#where T:addable
+fn sum<T>(T a, T b):T {
+    return a + b
 }
 
 fn main() {
-    var b = box<i16, i32>{width: 10, length: 20}
-    println('perimeter =', b.perimeter())
+    var b = box<int>{value: sum(10, 20)}
+    println(b.value, sum(1.5, 2.5))
 }`,
   },
   {

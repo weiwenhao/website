@@ -80,6 +80,10 @@ const language = StreamLanguage.define<State>({
       return "string";
     }
 
+    if (stream.match(/^#[A-Za-z_]\w*/)) {
+      return "keyword";
+    }
+
     if (stream.match(/^(?:0x[\da-fA-F]+|0b[01]+|0o[0-7]+|\d+(?:\.\d+)?)/)) {
       return "number";
     }

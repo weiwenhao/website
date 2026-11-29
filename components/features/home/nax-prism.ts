@@ -13,7 +13,7 @@ if (!Prism.languages.nax) {
       { pattern: /`[^`]*`/, greedy: true },
       { pattern: /(["'])(?:\\[\s\S]|(?!\1)[^\\])*\1/, greedy: true },
     ],
-    keyword: new RegExp(`\\b(?:${KEYWORDS.join("|")})\\b`),
+    keyword: [/#[a-z_]\w*\b/i, new RegExp(`\\b(?:${KEYWORDS.join("|")})\\b`)],
     builtin: new RegExp(`\\b(?:${TYPES.join("|")})\\b`),
     "class-name": [
       { pattern: /(\btype\s+)[A-Za-z_]\w*/, lookbehind: true },
