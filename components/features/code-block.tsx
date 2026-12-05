@@ -12,11 +12,12 @@ export type Mode = PlaygroundMode;
 const MODES: Mode[] = ["n", "x"];
 
 // The tabs of each run mode, labeled with the example ids from examples.ts.
-// The five in the middle are language features supported by both modes; the last tab shows cross-mode interop.
+// The five before the last tab are language features supported by both modes, and the last tab shows cross-mode interop.
+// macro works in both modes too: in .n it follows them, in .x it sits at the front with asm, the newest features.
 const SHARED = ["error", "nullable", "match", "generics", "interface"];
 const IDS: Record<Mode, string[]> = {
-  n: ["http", "coroutine", "channel", "json", ...SHARED, "interop"],
-  x: ["arena", "heap", "vec", "libc", ...SHARED, "interop"],
+  n: ["http", "coroutine", "channel", "json", ...SHARED, "macro", "interop"],
+  x: ["arena", "asm", "macro", "heap", "vec", "libc", ...SHARED, "interop"],
 };
 
 const find = (mode: Mode, id: string) => EXAMPLES.find((e) => e.id === id && e.file.endsWith(`.${mode}`))!;
@@ -251,10 +252,10 @@ export function CodeBlock({ mode, onModeChange }: { mode: Mode; onModeChange: (m
               aria-selected={selected}
               aria-controls="hero-panel"
               onClick={() => setPicked((p) => ({ ...p, [mode]: id }))}
-              className={`relative shrink-0 whitespace-nowrap px-2.5 font-mono text-[12px] tracking-[0.02em] transition-colors ${selected ? t.tabOn : t.tab}`}
+              className={`relative shrink-0 whitespace-nowrap px-2 font-mono text-[11.5px] transition-colors ${selected ? t.tabOn : t.tab}`}
             >
               {id}
-              {selected && <span aria-hidden className={`absolute inset-x-2.5 bottom-0 h-[2px] ${t.underline}`} />}
+              {selected && <span aria-hidden className={`absolute inset-x-2 bottom-0 h-[2px] ${t.underline}`} />}
             </button>
           );
         })}

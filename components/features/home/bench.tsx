@@ -1,4 +1,5 @@
-// Benchmark charts for the landing page, on the ink band. The numbers are the ones in the nax README (Nax v0.7.2).
+// Benchmark charts for the landing page, on the ink band. The numbers are the ones in the benchmark repository: fib and
+// π are the asm mode results against the same algorithm in each language, the others the nax README's (Nax v0.7.2).
 // One metric per chart; zero-based scales; Nax is the single accent bar; every chart has an accessible sr-only table twin.
 
 type Row = { name: string; value: number; label: string };
@@ -62,13 +63,13 @@ const CHARTS: Chart[] = [
   {
     id: "fib",
     title: "Fibonacci(45)",
-    unit: "seconds",
+    unit: "milliseconds",
     better: "lower is better",
     rows: [
-      { name: "Rust", value: 1.7, label: "~1.7 s" },
-      { name: "Nax", value: 2.4, label: "~2.4 s" },
-      { name: "Go", value: 2.4, label: "~2.4 s" },
-      { name: "Node.js", value: 6.0, label: "~6.0 s" },
+      { name: "Nax", value: 463.6, label: "~464 ms" },
+      { name: "Rust", value: 534.9, label: "~535 ms" },
+      { name: "C", value: 589.5, label: "~590 ms" },
+      { name: "Go", value: 880.7, label: "~881 ms" },
     ],
   },
   {
@@ -77,10 +78,10 @@ const CHARTS: Chart[] = [
     unit: "milliseconds",
     better: "lower is better",
     rows: [
-      { name: "Nax", value: 512, label: "~512 ms" },
-      { name: "Go", value: 512, label: "~512 ms" },
-      { name: "Rust", value: 552, label: "~552 ms" },
-      { name: "Node.js", value: 850, label: "~850 ms" },
+      { name: "Nax SIMD", value: 139.3, label: "~139 ms" },
+      { name: "C SIMD", value: 203.7, label: "~204 ms" },
+      { name: "Rust SIMD", value: 216.1, label: "~216 ms" },
+      { name: "Go", value: 294.8, label: "~295 ms" },
     ],
   },
 ];
@@ -97,9 +98,9 @@ function BarChart({ chart }: { chart: Chart }) {
 
       <div aria-hidden="true" className="mt-6 space-y-3.5">
         {chart.rows.map((row) => {
-          const isNax = row.name === "Nax";
+          const isNax = row.name.startsWith("Nax");
           return (
-            <div key={row.name} className="grid grid-cols-[3.5rem_minmax(0,1fr)_5rem] items-center gap-3">
+            <div key={row.name} className="grid grid-cols-[4.5rem_minmax(0,1fr)_5rem] items-center gap-3">
               <span className={`text-[12.5px] ${isNax ? "font-semibold text-[#FAFAF8]" : "text-[#FAFAF8]/50"}`}>
                 {row.name}
               </span>
@@ -174,8 +175,7 @@ export function Benchmarks() {
       </div>
 
       <p className="mt-12 border-t border-[#FAFAF8]/[0.12] pt-5 text-[13px] leading-[1.9] text-[#FAFAF8]/50">
-        Environment: Nax v0.7.2, Go 1.25.5, Rust 1.92.0, Node.js v25.2.0, Linux virtual machine (aarch64, Apple M4, 9
-        cores, 8 GB).
+        Environment: Linux virtual machine (aarch64, Apple M4).
         <br className="hidden sm:inline" />
         The full data and the methods are in the{" "}
         <a

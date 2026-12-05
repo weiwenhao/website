@@ -414,6 +414,70 @@ fn main() {
 }`,
   },
   {
+    id: "macro",
+    file: "main.n",
+    cmd: "nax build main.n && ./main",
+    output: "2 1 100",
+    code: `// a macro is expanded at compile time and called with @
+macro swap(a:ident, b:ident) -> quote {
+    var tmp = $a
+    $a = $b
+    $b = tmp
+}
+
+fn main() {
+    int a = 1
+    int b = 2
+    int tmp = 100
+    @swap(a, b) // the tmp in the macro is not this tmp
+    println(a, b, tmp)
+}`,
+  },
+  {
+    id: "macro",
+    file: "main.x",
+    cmd: "nax build main.x && ./main",
+    output: "check failed\nn is too small",
+    code: `// one macro with two arms, the arguments of the call pick the arm
+macro check {
+    (cond:expr) -> quote {
+        @check($cond, 'check failed')
+    }
+    (cond:expr, msg:expr) -> quote {
+        if !($cond) {
+            println($msg)
+        }
+    }
+}
+
+fn main() {
+    int n = 3
+    @check(n > 5)
+    @check(n > 5, 'n is too small')
+}`,
+  },
+  {
+    id: "asm",
+    file: "main.x",
+    cmd: "nax build main.x && ./main",
+    output: "2.000000 16.000000",
+    code: `// a vector of 8 doubles, the same source builds for arm64 and amd64
+asm scale(ptr<[f64;8]> p, ptr<[f64;8]> k) {
+    f64x8 x = VLD [p]
+    f64x8 f = VLD [k]
+    x = VMUL x, f
+    [p] = VST x
+    RET
+}
+
+fn main() {
+    [f64;8] v = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+    [f64;8] k = [2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0]
+    scale(&v, &k)
+    println(v[0], v[7])
+}`,
+  },
+  {
     id: "interop",
     file: "main.n",
     cmd: "nax build main.n && ./main",

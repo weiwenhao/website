@@ -143,6 +143,10 @@ export function Pillars() {
                 interop
               </span>
             </li>
+            <li className="flex items-baseline gap-3">
+              <span className="font-mono text-[11px] text-[#FAFAF8]/50">—</span>
+              <span>Portable assembly with 128 to 512 bit SIMD vectors</span>
+            </li>
           </ul>
         </div>
       </div>
@@ -164,6 +168,29 @@ fn main() {
     f64 r = libc.sqrt(144.0)
     println(r) // 12.000000
 }`;
+
+const MACRO_CODE = `macro sum_to(n:imm) -> {
+    int total = 0
+    for int i = 1; i <= n.val; i += 1 {
+        total += i
+    }
+    return quote {
+        $total
+    }
+}
+
+fn main() {
+    println(@sum_to(100)) // 5050
+}`;
+
+// What one VADD of an f64x8 becomes on each target, taken from the disassembly of a compiled program.
+const ASM_CODE = `f64x8 s = VADD x, y`;
+const ASM_ROWS = [
+  { arch: "arm64", level: "NEON", inst: "fadd v.2d", count: 4 },
+  { arch: "amd64", level: "SSE", inst: "addpd xmm", count: 4 },
+  { arch: "amd64", level: "AVX2 · --cpu x86-64-v3", inst: "vaddpd ymm", count: 2 },
+  { arch: "amd64", level: "AVX-512 · --cpu x86-64-v4", inst: "vaddpd zmm", count: 1 },
+];
 
 const TYPE_TOKENS = ["generics", "enum", "tagged union", "interface", "nullable(?)", "errable(!)"];
 const TOOL_TOKENS = ["npkg", "lsp", "nax fmt", "test"];
@@ -248,6 +275,47 @@ export function Features() {
               <span key={chip} className="bg-[#0E0E10] px-2.5 py-1.5 font-mono text-[12px] text-[#FAFAF8]">
                 {chip}
               </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col border-t-2 border-[#0E0E10] bg-[#FAFAF8] p-8 sm:p-9 lg:col-span-5">
+        <h3 className="text-[22px] font-medium tracking-[-0.015em] text-[#0E0E10]">Compile-Time Macros</h3>
+        <p className="mt-3 text-pretty text-[15.5px] leading-[1.8] text-[#525252]">
+          Hygienic macros expanded at compile time, with quote templates and multiple patterns, and macro bodies that run
+          as code in the compiler
+        </p>
+        <div className="mt-auto pt-8">
+          <div className="overflow-x-auto bg-[#F0F0EE] px-5 py-4">
+            <CodeSnippet code={MACRO_CODE} theme="light" showLineNumbers className="text-[12.5px] leading-[1.75]" />
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col border-t-2 border-[#0E0E10] bg-[#FAFAF8] p-8 sm:p-9 lg:col-span-7">
+        <h3 className="text-[22px] font-medium tracking-[-0.015em] text-[#0E0E10]">Portable Assembly</h3>
+        <p className="mt-3 text-pretty text-[15.5px] leading-[1.8] text-[#525252]">
+          Assembly written in .x files with typed variables, automatic register allocation and ABI, and SIMD vector types
+          from 128 to 512 bits, built for arm64 and amd64 from one source, and macros that encode machine instructions
+        </p>
+        <div className="mt-auto space-y-4 pt-8">
+          <div className="overflow-x-auto bg-[#F0F0EE] px-5 py-3">
+            <CodeSnippet code={ASM_CODE} theme="light" className="text-[12.5px] leading-[1.75]" />
+          </div>
+          <div className="border-t border-[#0E0E10]/15">
+            {ASM_ROWS.map((row) => (
+              <div
+                key={row.level}
+                className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 border-b border-[#0E0E10]/10 py-2.5 text-[13px] sm:grid-cols-[4rem_14rem_1fr]"
+              >
+                <span className="font-medium text-[#0E0E10]">{row.arch}</span>
+                <span className="font-mono text-[11.5px] text-[#737373]">{row.level}</span>
+                <span className="col-span-2 flex items-center gap-2 sm:col-span-1">
+                  <span className="bg-[#F0F0EE] px-2 py-0.5 font-mono text-[11.5px] text-[#252524]">{row.inst}</span>
+                  <span className="font-mono text-[11.5px] text-[#737373]">× {row.count}</span>
+                </span>
+              </div>
             ))}
           </div>
         </div>

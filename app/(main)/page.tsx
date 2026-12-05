@@ -30,7 +30,7 @@ export default function Home() {
           <SectionHead
             index="02"
             title="Benchmarks"
-            lead="Compared with Go, Rust and Node.js in the same environment. Nax is marked in red, and every value axis starts at zero."
+            lead="Compared with Go, Rust, C and Node.js. Nax is marked in red, and every value axis starts at zero."
             tone="ink"
           />
           <div className="mt-14">
