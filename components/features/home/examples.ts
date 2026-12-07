@@ -416,6 +416,7 @@ fn main() {
   {
     id: "macro",
     file: "main.n",
+    browser: true,
     cmd: "nax build main.n && ./main",
     output: "2 1 100",
     code: `// a macro is expanded at compile time and called with @
@@ -436,6 +437,7 @@ fn main() {
   {
     id: "macro",
     file: "main.x",
+    browser: true,
     cmd: "nax build main.x && ./main",
     output: "check failed\nn is too small",
     code: `// one macro with two arms, the arguments of the call pick the arm
@@ -459,6 +461,7 @@ fn main() {
   {
     id: "asm",
     file: "main.x",
+    browser: true,
     cmd: "nax build main.x && ./main",
     output: "2.000000 16.000000",
     code: `// a vector of 8 doubles, the same source builds for arm64 and amd64
