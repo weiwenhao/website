@@ -66,10 +66,10 @@ const CHARTS: Chart[] = [
     unit: "milliseconds",
     better: "lower is better",
     rows: [
-      { name: "Nax", value: 463.6, label: "~464 ms" },
-      { name: "Rust", value: 534.9, label: "~535 ms" },
-      { name: "C", value: 589.5, label: "~590 ms" },
-      { name: "Go", value: 880.7, label: "~881 ms" },
+      { name: "Nax", value: 482.1, label: "~482 ms" },
+      { name: "Rust", value: 538.8, label: "~539 ms" },
+      { name: "C", value: 551.8, label: "~552 ms" },
+      { name: "Go", value: 824.6, label: "~825 ms" },
     ],
   },
   {
