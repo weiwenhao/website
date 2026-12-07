@@ -463,21 +463,26 @@ fn main() {
     file: "main.x",
     browser: true,
     cmd: "nax build main.x && ./main",
-    output: "2.000000 16.000000",
-    code: `// a vector of 8 doubles, the same source builds for arm64 and amd64
-asm scale(ptr<[f64;8]> p, ptr<[f64;8]> k) {
-    f64x8 x = VLD [p]
-    f64x8 f = VLD [k]
-    x = VMUL x, f
-    [p] = VST x
-    RET
+    output: "8.000000 64.000000",
+    code: `// registers are used by their own names, the same source builds for arm64 and amd64
+asm scale(ptr<[f64;8]> p, ptr<[f64;8]> k, i64 n): f64 {
+    ptr<[f64;8]> R0 = p
+    i64 S0 = n
+    f64x8 V1 = VLD [k]
+loop:
+    f64x8 V0 = VLD [R0]
+    V0 = VMUL V0, V1
+    [R0] = VST V0
+    S0 = SUB S0, 1
+    BGT S0, 0, loop
+    f64 F0 = LD [R0]
+    RET F0
 }
 
 fn main() {
     [f64;8] v = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
     [f64;8] k = [2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0]
-    scale(&v, &k)
-    println(v[0], v[7])
+    println(scale(&v, &k, 3), v[7])
 }`,
   },
   {
