@@ -169,7 +169,7 @@ fn main() {
     println(r) // 12.000000
 }`;
 
-const MACRO_CODE = `macro sum_to(n:imm) -> {
+const MACRO_CODE = `macro sum_to(literal n) -> {
     int total = 0
     for int i = 1; i <= n.val; i += 1 {
         total += i

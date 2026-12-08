@@ -13,11 +13,11 @@ const MODES: Mode[] = ["n", "x"];
 
 // The tabs of each run mode, labeled with the example ids from examples.ts.
 // The five before the last tab are language features supported by both modes, and the last tab shows cross-mode interop.
-// macro works in both modes too: in .n it follows them, in .x it sits at the front with asm, the newest features.
+// macro works in both modes too: in .n it follows them, in .x it sits at the front with asm and inst, the newest features.
 const SHARED = ["error", "nullable", "match", "generics", "interface"];
 const IDS: Record<Mode, string[]> = {
   n: ["http", "coroutine", "channel", "json", ...SHARED, "macro", "interop"],
-  x: ["arena", "asm", "macro", "heap", "vec", "libc", ...SHARED, "interop"],
+  x: ["arena", "asm", "inst", "macro", "heap", "vec", "libc", ...SHARED, "interop"],
 };
 
 const find = (mode: Mode, id: string) => EXAMPLES.find((e) => e.id === id && e.file.endsWith(`.${mode}`))!;

@@ -420,7 +420,7 @@ fn main() {
     cmd: "nax build main.n && ./main",
     output: "2 1 100",
     code: `// a macro is expanded at compile time and called with @
-macro swap(a:ident, b:ident) -> quote {
+macro swap(ident a, ident b) -> quote {
     var tmp = $a
     $a = $b
     $b = tmp
@@ -442,10 +442,10 @@ fn main() {
     output: "check failed\nn is too small",
     code: `// one macro with two arms, the arguments of the call pick the arm
 macro check {
-    (cond:expr) -> quote {
+    (expr cond) -> quote {
         @check($cond, 'check failed')
     }
-    (cond:expr, msg:expr) -> quote {
+    (expr cond, expr msg) -> quote {
         if !($cond) {
             println($msg)
         }
@@ -464,14 +464,12 @@ fn main() {
     browser: true,
     cmd: "nax build main.x && ./main",
     output: "8.000000 64.000000",
-    code: `// registers are used by their own names, the same source builds for arm64 and amd64
-asm scale(ptr<[f64;8]> p, ptr<[f64;8]> k, i64 n): f64 {
+    code: `asm scale(ptr<[f64;8]> p, i64 n):f64 {
     ptr<[f64;8]> R0 = p
     i64 S0 = n
-    f64x8 V1 = VLD [k]
 loop:
     f64x8 V0 = VLD [R0]
-    V0 = VMUL V0, V1
+    V0 = VADD V0, V0
     [R0] = VST V0
     S0 = SUB S0, 1
     BGT S0, 0, loop
@@ -481,8 +479,33 @@ loop:
 
 fn main() {
     [f64;8] v = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
-    [f64;8] k = [2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0]
-    println(scale(&v, &k, 3), v[7])
+    println(scale(&v, 3), v[7])
+}`,
+  },
+  {
+    id: "inst",
+    file: "main.x",
+    browser: true,
+    cmd: "nax build main.x && ./main",
+    output: "16",
+    code: `#target amd64
+inst ROR {
+    (amd64.RAX x, imm n):(amd64.RAX r) -> {
+        return [0x48, 0xc1, 0xc8, n.val as u8]
+    }
+    (amd64.RAX x, amd64.RCX n):(amd64.RAX r) -> {
+        return [0x48, 0xd3, 0xc8]
+    }
+}
+
+asm rotate(u64 x, u64 n):u64 {
+    a = ROR x, n // the count in a register
+    b = ROR a, 8 // the count as an immediate
+    RET b
+}
+
+fn main() {
+    println(rotate(65536, 4))
 }`,
   },
   {

@@ -61,7 +61,7 @@
       "patterns": [
         {
           "name": "keyword.declaration.nax",
-          "match": "\\b(var|const|type|fn|import|pub|new|test|self)\\b"
+          "match": "\\b(var|const|type|fn|import|pub|new|test|self|macro|quote|asm|inst)\\b"
         },
         {
           "name": "keyword.control.nax",

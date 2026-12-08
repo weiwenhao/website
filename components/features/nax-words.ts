@@ -3,7 +3,7 @@
 export const KEYWORDS = [
   "fn", "var", "const", "type", "import", "pub", "return", "if", "else", "for", "in", "break", "continue", "match",
   "select", "catch", "throw", "errdef", "defer", "go", "as", "is", "new", "struct", "interface", "enum", "union",
-  "test", "true", "false", "null", "self", "macro", "quote", "asm",
+  "test", "true", "false", "null", "self", "macro", "quote", "asm", "inst",
 ];
 
 // The vector types of the asm mode: a lane type and a lane count, 128, 256 and 512 bits wide, and v128 / v256 / v512 for raw bits.
