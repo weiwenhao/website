@@ -1,17 +1,11 @@
 import type { Metadata } from "next";
-import { Outfit } from "next/font/google";
 import "@/globals.css";
 import { Header } from "@/components/features/header";
-
-const font = Outfit({
-  weight: "400",
-  subsets: ["latin"]
-});
-
+import { ibmPlexMono, outfit } from "@/lib/fonts";
 
 export const metadata: Metadata = {
-  title: "Nax Programming Language",
-  description: "A modern programming language designed for elegant, efficient, and reliable software development",
+  title: "Playground - Nax Programming Language",
+  description: "Write and run Nax programs in your browser",
 };
 
 export default function RootLayout({
@@ -20,8 +14,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${font.className}`}>
-      <body className="antialiased min-h-screen flex flex-col font-body">
+    <html lang="en" className={`${outfit.variable} ${ibmPlexMono.variable}`}>
+      <body className="antialiased min-h-screen flex flex-col font-sans">
         <Header />
 
         {/* Main Content */}

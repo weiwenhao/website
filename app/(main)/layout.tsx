@@ -1,15 +1,9 @@
 import type { Metadata } from "next";
-import { Outfit } from "next/font/google";
 import "@/globals.css";
-import Link from 'next/link';
-import { Github, Twitter } from 'lucide-react';
+import Link from "next/link";
+import { ArrowUpRight, Github, Twitter } from "lucide-react";
 import { Header } from "@/components/features/header";
-
-const font = Outfit({
-  weight: "400",
-  subsets: ["latin"]
-});
-
+import { ibmPlexMono, outfit } from "@/lib/fonts";
 
 export const metadata: Metadata = {
   title: "Nax Programming Language",
@@ -22,94 +16,104 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${font.className}`}>
-      <body className="antialiased min-h-screen flex flex-col font-body">
-        {/* Header */}
+    <html lang="en" className={`${outfit.variable} ${ibmPlexMono.variable}`}>
+      <body className="antialiased min-h-screen flex flex-col bg-[#FAFAF8] text-[#0E0E10] font-sans">
         <Header />
 
-        {/* Main Content */}
-        <main className="flex-1">
-          {children}
-        </main>
+        <main className="flex-1">{children}</main>
 
-        {/* Footer */}
-        <footer className="border-t py-8 mt-auto">
-          <div className="container mx-auto px-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <footer className="mt-auto border-t border-[#0E0E10]/[0.12] bg-[#FAFAF8] text-[#252524]">
+          <div className="container mx-auto px-4 py-12 sm:px-6">
+            <div className="grid grid-cols-1 gap-10 md:grid-cols-3">
               <div>
-                <h3 className="font-semibold mb-3">About Creator</h3>
-                <p className="text-sm text-muted-foreground">
-                  I&apos;m Hacker.
-                </p>
-                <div className="mt-2 text-sm text-muted-foreground space-y-2">
-                  <div>
-                    <span>Email: </span>
-                    <a
-                      href="mailto:wwhacker@qq.com"
-                      className="hover:text-primary"
-                    >
+                <h3 className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#737373]">
+                  About Creator
+                </h3>
+                <p className="mt-4 text-[14px] text-[#252524]">I&apos;m Hacker.</p>
+                <ul className="mt-3 space-y-2 text-[14px] text-[#525252]">
+                  <li>
+                    <a href="mailto:wwhacker@qq.com" className="transition-colors hover:text-nax-red">
                       wwhacker@qq.com
                     </a>
-                  </div>
-                  <div>
-                    <span>GitHub: </span>
+                  </li>
+                  <li>
                     <a
                       href="https://github.com/weiwenhao"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="hover:text-primary"
+                      className="inline-flex items-center gap-1 font-mono text-[13px] transition-colors hover:text-nax-red"
                     >
                       @weiwenhao
+                      <ArrowUpRight className="h-3.5 w-3.5" />
                     </a>
-                  </div>
-                </div>
+                  </li>
+                </ul>
               </div>
+
               <div>
-                <h3 className="font-semibold mb-3">Quick Links</h3>
-                <ul className="space-y-2">
+                <h3 className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#737373]">
+                  Quick Links
+                </h3>
+                <ul className="mt-4 space-y-2.5 text-[14px] text-[#252524]">
                   <li>
-                    <Link href="/docs/get-started" className="text-sm hover:text-primary">
+                    <Link href="/docs/get-started" className="transition-colors hover:text-nax-red">
                       Get Started
                     </Link>
                   </li>
                   <li>
-                    <Link href="https://github.com/naxlang/nax/tree/master/tests/features/cases" className="text-sm hover:text-primary">
+                    <a
+                      href="https://github.com/naxlang/nax/tree/master/tests/features/cases"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 transition-colors hover:text-nax-red"
+                    >
                       Examples
-                    </Link>
+                      <ArrowUpRight className="h-3.5 w-3.5 text-[#737373]" />
+                    </a>
                   </li>
                   <li>
-                    <Link
+                    <a
                       href="https://github.com/weiwenhao/website"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-sm hover:text-primary"
+                      className="inline-flex items-center gap-1 transition-colors hover:text-nax-red"
                     >
                       Edit on GitHub
-                    </Link>
+                      <ArrowUpRight className="h-3.5 w-3.5 text-[#737373]" />
+                    </a>
                   </li>
                 </ul>
               </div>
+
               <div>
-                <h3 className="font-semibold mb-3">Social Media</h3>
-                <div className="flex items-center gap-4">
-                  <Link
+                <h3 className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#737373]">
+                  Social Media
+                </h3>
+                <div className="mt-4 flex items-center gap-2">
+                  <a
                     href="https://github.com/naxlang/nax"
                     target="_blank"
-                    className="hover:text-primary"
+                    rel="noopener noreferrer"
+                    aria-label="GitHub"
+                    className="inline-flex h-9 w-9 items-center justify-center border border-[#0E0E10]/15 text-[#252524] transition-colors hover:border-[#0E0E10] hover:bg-[#0E0E10] hover:text-[#FAFAF8]"
                   >
-                    <Github className="h-5 w-5" />
-                  </Link>
-                  <Link
+                    <Github className="h-4 w-4" />
+                  </a>
+                  <a
                     href="https://x.com/nature_lang"
                     target="_blank"
-                    className="hover:text-primary"
+                    rel="noopener noreferrer"
+                    aria-label="X / Twitter"
+                    className="inline-flex h-9 w-9 items-center justify-center border border-[#0E0E10]/15 text-[#252524] transition-colors hover:border-[#0E0E10] hover:bg-[#0E0E10] hover:text-[#FAFAF8]"
                   >
-                    <Twitter className="h-5 w-5" />
-                  </Link>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm">WeChat Group:</span>
-                    <span className="text-sm text-muted-foreground">nature-lang</span>
-                  </div>
+                    <Twitter className="h-4 w-4" />
+                  </a>
+                </div>
+                <div className="mt-4 border-t border-[#0E0E10]/10 pt-3 text-[13px] text-[#525252]">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#737373]">
+                    WeChat Group
+                  </span>
+                  <div className="mt-0.5 font-mono text-[13px] text-[#0E0E10]">nature-lang</div>
                 </div>
               </div>
             </div>

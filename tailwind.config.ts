@@ -9,9 +9,33 @@ export default {
   ],
   theme: {
   	extend: {
+  		fontFamily: {
+  			sans: [
+  				'var(--font-outfit)',
+  				'"PingFang SC"',
+  				'"Hiragino Sans GB"',
+  				'"Microsoft YaHei"',
+  				'"Noto Sans CJK SC"',
+  				'"Source Han Sans SC"',
+  				'sans-serif'
+  			],
+  			mono: [
+  				'var(--font-ibm-plex-mono)',
+  				'ui-monospace',
+  				'SFMono-Regular',
+  				'Menlo',
+  				'Consolas',
+  				'monospace'
+  			]
+  		},
   		colors: {
 			'nax-red': '#ED4845',
+			'nax-red-deep': '#D43835',
 			'nax-blue': '#3170A7',
+			'nax-paper': '#FAFAF8',
+			'nax-paper-2': '#F0F0EE',
+			'nax-ink': '#0E0E10',
+			'nax-ink-2': '#161618',
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {
