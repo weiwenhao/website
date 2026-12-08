@@ -2075,9 +2075,180 @@ select {
 }
 ```
 
-## Built-in Macros
+## Macros
 
-Nax programming language uses @ symbol for macro calls. The current version does not support custom macros, but has built-in some necessary macro functions:
+Macros are expanded at compile time and called with the @ symbol
+
+```nax
+macro swap(ident a, ident b) -> quote {
+    var tmp = $a
+    $a = $b
+    $b = tmp
+}
+
+fn main() {
+    int a = 1
+    int b = 2
+    int tmp = 100
+    @swap(a, b)
+    println(a, b, tmp) // 2 1 100
+}
+```
+
+The code in quote is inserted at the place of the call as written, and `$a` is replaced by the code passed as the argument a.
+
+> Variables declared in a macro are not visible to the caller, and the caller's variables are not visible in the macro, pass them as arguments when they are needed. So the tmp in the macro above does not affect the tmp in main.
+
+The kind of a parameter is written before its name and says what code the parameter accepts, the names are the same as in Rust macros
+
+| Kind    | Code that can be passed                   |
+| ------- | ----------------------------------------- |
+| expr    | an expression, such as `a + 1`            |
+| ident   | an identifier, such as `count`            |
+| block   | a block `{ ... }`                         |
+| stmt    | a statement, such as `count += 1`         |
+| pat     | a pattern of match, such as `is string`   |
+| ty      | a type, such as `[int]`                   |
+| literal | a literal, such as `10` or `'hello'`      |
+| tt      | one token, or all the code in a pair of brackets |
+| item    | a declaration, such as a function         |
+
+A macro can have several arms, a call picks the first arm whose parameters match, in the order they are written
+
+```nax
+macro check {
+    (expr cond) -> quote {
+        @check($cond, 'check failed')
+    }
+    (expr cond, expr msg) -> quote {
+        if !($cond) {
+            println($msg)
+        }
+    }
+}
+
+fn main() {
+    int n = 3
+    @check(n > 5) // check failed
+    @check(n > 5, 'n is too small') // n is too small
+}
+```
+
+The code in `-> { ... }` runs at compile time and returns the code made by quote with return, a `[syntax_t]` is inserted piece by piece. Compile-time code can use integers, bool, arrays, if, for and const fn
+
+```nax
+macro sum_to(literal n) -> {
+    int total = 0
+    for int i = 1; i <= n.val; i += 1 { // n.val reads the value of an integer literal
+        total += i
+    }
+    return quote {
+        $total // insert the result computed at compile time
+    }
+}
+
+macro repeat(literal n, block body) -> {
+    [syntax_t] lines = []
+    for int i = 0; i < n.val; i += 1 {
+        lines.push(body)
+    }
+    return lines
+}
+
+fn main() {
+    println(@sum_to(100)) // 5050
+
+    int count = 0
+    @repeat(3, {
+        count += 1
+    })
+    println(count) // 3
+}
+```
+
+The last parameter can take all the remaining arguments with `...[kind] name`, it is an array in the macro
+
+```nax
+macro println_all(...[expr] xs) -> {
+    [syntax_t] lines = []
+    for x in xs {
+        lines.push(quote {
+            println($x)
+        })
+    }
+    return lines
+}
+
+fn main() {
+    @println_all('one', 1 + 2) // prints one and 3
+}
+```
+
+A pub macro can be called from other modules with `module.@name`, the functions and types used in the macro are looked up in the module that defines it
+
+```nax
+// util.n
+fn helper(int x):int {
+    return x * 2
+}
+
+pub macro double(expr x) -> quote {
+    helper($x) // the helper of util, it does not need pub
+}
+
+// main.n
+import 'util.n'
+
+fn helper(int x):int {
+    return x + 1000
+}
+
+fn main() {
+    println(util.@double(21)) // 42
+}
+```
+
+A macro called at the top level of a module can generate declarations such as functions and types
+
+```nax
+macro make_getter(ident name, expr value) -> quote {
+    fn $name():int {
+        return $value
+    }
+}
+
+@make_getter(answer, 42)
+
+fn main() {
+    println(answer()) // 42
+}
+```
+
+A macro can also be written as a tag above a declaration, the declaration below is passed to the macro as its last argument, of kind item. A function gives its name, signature and body through f.name, f.signature and f.body
+
+```nax
+macro log_calls(item f) -> quote {
+    $(f.signature) {
+        println('call', $(@stringify(f.name))) // @stringify turns code into a string
+        $(f.body)
+    }
+}
+
+#log_calls
+fn add(int a, int b):int {
+    return a + b
+}
+
+fn main() {
+    println(add(1, 2)) // prints call add and 3
+}
+```
+
+> The arguments of a tag are written after a space and separated by commas, such as `#times 3`.
+
+### Built-in Macros
+
+Nax has some necessary built-in macro functions, a custom macro cannot use these names
 
 ```nax
 var size = @sizeof(i8) // sizeof reads type stack memory usage
@@ -2650,6 +2821,169 @@ fn main() {
 
 > new, string concatenation and map cannot be used in .x for now, they compile but crash at runtime.
 
+## Portable Assembly
+
+An .x file can declare assembly functions with asm. Each line of the body is one instruction, the destination it writes is on the left of =, and the operands it reads are on the right. The same code builds for arm64, amd64 and riscv64
+
+```nax
+asm dot(ptr<[f64;4]> a, ptr<[f64;4]> b, u64 n):f64 {
+    f64 acc = 0.0
+    u64 i = 0
+loop:
+    BUGE i, n, done // jump to done when i >= n
+    f64 x = LD [a + i * 8] // read memory
+    f64 y = LD [b + i * 8]
+    p = FMUL x, y // the type of p is inferred from x and y as f64
+    acc = FADD acc, p
+    i = ADD i, 1
+    JMP loop
+done:
+    RET acc
+}
+
+fn main() {
+    [f64;4] a = [1.0, 2.0, 3.0, 4.0]
+    [f64;4] b = [5.0, 6.0, 7.0, 8.0]
+    println(dot(&a, &b, 4)) // 70.000000
+}
+```
+
+Variables get their registers from the register allocator. Memory is reached only through LD, ST and LEA, an address is written as `[base + index * scale + disp]`
+
+```nax
+asm swap_first(ptr<[i64;2]> p) {
+    i64 a = LD [p]
+    i64 b = LD [p + 8]
+    [p] = ST b // write memory, the address is on the left of = as well
+    [p + 8] = ST a
+    RET
+}
+```
+
+Supported instructions
+
+| Kind                 | Instructions                                                            |
+| -------------------- | ----------------------------------------------------------------------- |
+| Data                 | MOV, LD, ST, LEA                                                        |
+| Integer arithmetic   | ADD, SUB, MUL, SDIV, UDIV, SREM, UREM, NEG                              |
+| Float arithmetic     | FADD, FSUB, FMUL, FDIV, FNEG                                            |
+| Bitwise              | AND, OR, XOR, NOT, SHL, SHR, SAR                                        |
+| Conversion           | SEXT, UEXT, TRUNC, FEXT, FTRUNC, FTOSI, FTOUI, SITOF, UITOF, BITCAST    |
+| Compare and set      | SEQ, SNE, SLT, SLE, SGT, SGE, ULT, ULE, UGT, UGE, floats with an F prefix such as FSLT |
+| Jump                 | JMP, BEQ, BNE, BLT, BLE, BGT, BGE, BULT, BULE, BUGT, BUGE, floats with an F prefix such as FBLT |
+| Vector               | VLD, VST, VADD, VSUB, VMUL, VDIV, VAND, VOR, VXOR                       |
+| Other                | CALL, RET, NOP                                                          |
+
+> Each line holds one instruction, nesting such as `acc = FADD acc, (FMUL x, y)` is not supported.
+
+Registers can be used by their names. R0..R11 and S0..S11 hold integers, and the S registers keep their values across function calls. F0..F11 hold floats, V0..V11 hold vectors, SP and FP are the stack pointer and the frame pointer. When the current arch has fewer registers, the rest are treated as variables.
+
+A vector type is an element type and an element count, such as f32x4 or f64x8, 128, 256 or 512 bits wide. A vector wider than a hardware register is split across several registers
+
+```nax
+asm scale(ptr<[f64;8]> p, i64 n):f64 {
+    ptr<[f64;8]> R0 = p // a register gets its type where it is first used
+    i64 S0 = n
+loop:
+    f64x8 V0 = VLD [R0]
+    V0 = VADD V0, V0
+    [R0] = VST V0
+    S0 = SUB S0, 1
+    BGT S0, 0, loop
+    f64 F0 = LD [R0]
+    RET F0
+}
+
+fn main() {
+    [f64;8] v = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+    println(scale(&v, 3), v[7]) // 8.000000 64.000000
+}
+```
+
+> amd64 uses SSE instructions by default, build with `--cpu x86-64-v3` or `--cpu x86-64-v4` to use AVX2 or AVX-512 instructions.
+
+asm can call functions directly, the arguments and the result follow the calling convention
+
+```nax
+fn square(i64 x):i64 {
+    return x * x
+}
+
+asm sum_squares(i64 a, i64 b):i64 {
+    i64 x = square(a)
+    i64 y = square(b)
+    r = ADD x, y
+    RET r
+}
+
+fn main() {
+    println(sum_squares(3, 4)) // 25
+}
+```
+
+An asm function with the #naked tag has no stack frame, and a parameter name is the register the parameter is in. It suits small functions that call no other function
+
+```nax
+#naked
+asm add2(i64 a, i64 b):i64 {
+    a = ADD a, b
+    RET a // put a in the return register and return
+}
+```
+
+### inst
+
+An instruction asm does not provide can be declared with inst. The parentheses hold the operands the instruction reads, the parentheses after the colon hold the registers it writes, and the body runs at compile time and returns the machine code of the instruction. An inst must name its arch with #target, and it is called like a built-in instruction
+
+```nax
+// the high 64 bits of a * b
+#target arm64
+inst MULH(reg a, reg b):(reg hi) -> {
+    // umulh hi, a, b
+    return 0x9bc07c00 | (b.id << 16) | (a.id << 5) | hi.id
+}
+
+#target amd64
+inst MULH(amd64.RAX a, reg b):(amd64.RDX hi, amd64.RAX _) -> {
+    // mul b: rdx:rax = rax * b
+    u8 rex = (0x48 | (b.id >> 3)) as u8
+    u8 modrm = (0xe0 | (b.id & 7)) as u8
+    return [rex, 0xf7, modrm]
+}
+
+asm mul_high(u64 a, u64 b):u64 {
+    u64 h = MULH a, b // v
+    u64 h2 = @MULH(a, b) // x an inst is only called like an instruction
+    RET h
+}
+
+fn main() {
+    println(mul_high(0xffffffffffffffff, 3), mul_high(0x10000000000, 0x10000000000)) // 2 65536
+}
+```
+
+The operand kinds are reg, reg32, reg64, freg, vreg, imm, mem and label, or a specific register such as amd64.RAX. The body reads the number of a register with `.id`, its size in bytes with `.size`, and the value of an immediate with `.val`.
+
+> A register the instruction writes never shares a register it reads, except when both are the same specific register, such as amd64.RAX in MULH. The name _ says the register is written but its result is not needed.
+
+Macros can be used in asm too, they expand into instructions, and they can also be written like an instruction
+
+```nax
+macro inc_twice(reg x) -> quote {
+    $x = ADD $x, 1
+    $x = ADD $x, 1
+}
+
+asm f(i64 a):i64 {
+    inc_twice a // the same as @inc_twice(a)
+    RET a
+}
+
+fn main() {
+    println(f(1)) // 3
+}
+```
+
 ## Formatting
 
 Nax fmt tool has not been developed yet, so need some simple writing conventions.
@@ -2739,6 +3073,9 @@ Declaration keywords:
 - errdef - error definition
 - test - test declaration
 - new - create instance
+- macro - macro definition
+- asm - assembly function definition
+- inst - instruction definition
 
 Control flow keywords:
 - if, else, else if
@@ -2753,8 +3090,9 @@ Other keywords:
 - is - type judgment
 - true, false - bool values
 - null - null value
+- quote - code generation in a macro
 
 Reserved keywords:
 
-impl, let, package, static, macro, alias
+impl, let, package, static, alias
 
