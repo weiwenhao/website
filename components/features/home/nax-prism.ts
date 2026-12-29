@@ -13,7 +13,7 @@ if (!Prism.languages.nax) {
       { pattern: /`[^`]*`/, greedy: true },
       { pattern: /(["'])(?:\\[\s\S]|(?!\1)[^\\])*\1/, greedy: true },
     ],
-    keyword: [/#[a-z_]\w*\b/i, new RegExp(`\\b(?:${KEYWORDS.join("|")})\\b`)],
+    keyword: [/#!?[a-z_]\w*\b/i, new RegExp(`\\b(?:${KEYWORDS.join("|")})\\b`)],
     // a macro call such as @swap(a, b), also util.@swap(a, b)
     "macro-call": { pattern: /@[A-Za-z_]\w*/, alias: "function" },
     builtin: new RegExp(`\\b(?:${TYPES.join("|")})\\b`),

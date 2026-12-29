@@ -10,7 +10,8 @@ import { LanguageSwitcher } from "@/components/features/language-switcher";
 
 const DOC_LINKS = [
   { title: 'Get Started', href: '/docs/get-started' },
-  { title: 'Syntax', href: '/docs/syntax' },
+  { title: 'X Syntax', href: '/docs/x-syntax' },
+  { title: 'N Syntax', href: '/docs/syntax' },
   { title: 'Std Library', href: '/stds' },
 ];
 

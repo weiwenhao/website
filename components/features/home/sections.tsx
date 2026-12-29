@@ -65,7 +65,7 @@ const PILLARS = [
   {
     code: "3",
     title: "High Performance",
-    text: "High-performance GC implementation, high-performance shared stack coroutine implementation, libuv-based network IO, runtime implemented in pure C",
+    text: "Direct native machine code, portable and extensible assembly, zero-overhead C FFI, and shared-stack coroutines—built for fast compilation and peak runtime performance",
   },
 ];
 
@@ -84,6 +84,37 @@ export function Pillars() {
 
       {/* Dual-mode compare: unified open two-column layout directly on the red band, matching the three pillars above */}
       <div className="grid grid-cols-1 gap-x-12 gap-y-12 lg:grid-cols-2 lg:gap-x-16">
+        <div className="border-t-2 border-[#FAFAF8]/75 pt-6">
+          <div className="flex items-baseline gap-3">
+            <span className="font-mono text-[15px] font-medium text-[#FAFAF8]">main.x</span>
+            <span aria-hidden className="font-mono text-[13px] text-[#FAFAF8]/40">
+              /
+            </span>
+            <span className="text-[13px] tracking-[0.02em] text-[#FAFAF8]/75">Peak Performance</span>
+          </div>
+          <h3 className="mt-5 text-[24px] font-light tracking-[-0.02em] text-[#FAFAF8]">
+            No-GC &amp; Manual Memory
+          </h3>
+          <ul className="mt-4 space-y-2.5 text-[15px] leading-[1.78] text-[#FAFAF8]/85">
+            <li className="flex items-baseline gap-3">
+              <span className="font-mono text-[11px] text-[#FAFAF8]/50">—</span>
+              <span>Portable, maintainable, and extensible assembly</span>
+            </li>
+            <li className="flex items-baseline gap-3">
+              <span className="font-mono text-[11px] text-[#FAFAF8]/50">—</span>
+              <span>No GC, no coroutine scheduler, no runtime startup overhead</span>
+            </li>
+            <li className="flex items-baseline gap-3">
+              <span className="font-mono text-[11px] text-[#FAFAF8]/50">—</span>
+              <span>
+                System ABI compatibility with C FFI and{" "}
+                <code className="bg-[#FAFAF8]/15 px-1.5 py-0.5 font-mono text-[12.5px] text-[#FAFAF8]">.n</code>{" "}
+                interop
+              </span>
+            </li>
+          </ul>
+        </div>
+
         <div className="border-t-2 border-[#FAFAF8]/75 pt-6">
           <div className="flex items-baseline gap-3">
             <span className="font-mono text-[15px] font-medium text-[#FAFAF8]">main.n</span>
@@ -111,41 +142,6 @@ export function Pillars() {
                 and calls into{" "}
                 <code className="bg-[#FAFAF8]/15 px-1.5 py-0.5 font-mono text-[12.5px] text-[#FAFAF8]">.x</code> modules
               </span>
-            </li>
-          </ul>
-        </div>
-
-        <div className="border-t-2 border-[#FAFAF8]/75 pt-6">
-          <div className="flex items-baseline gap-3">
-            <span className="font-mono text-[15px] font-medium text-[#FAFAF8]">main.x</span>
-            <span aria-hidden className="font-mono text-[13px] text-[#FAFAF8]/40">
-              /
-            </span>
-            <span className="text-[13px] tracking-[0.02em] text-[#FAFAF8]/75">Peak Performance</span>
-          </div>
-          <h3 className="mt-5 text-[24px] font-light tracking-[-0.02em] text-[#FAFAF8]">
-            No-GC &amp; Manual Memory
-          </h3>
-          <ul className="mt-4 space-y-2.5 text-[15px] leading-[1.78] text-[#FAFAF8]/85">
-            <li className="flex items-baseline gap-3">
-              <span className="font-mono text-[11px] text-[#FAFAF8]/50">—</span>
-              <span>No GC, no coroutine scheduler, no runtime startup overhead</span>
-            </li>
-            <li className="flex items-baseline gap-3">
-              <span className="font-mono text-[11px] text-[#FAFAF8]/50">—</span>
-              <span>Explicit memory allocators (arena, heap) with defer</span>
-            </li>
-            <li className="flex items-baseline gap-3">
-              <span className="font-mono text-[11px] text-[#FAFAF8]/50">—</span>
-              <span>
-                System ABI compatibility with C FFI and{" "}
-                <code className="bg-[#FAFAF8]/15 px-1.5 py-0.5 font-mono text-[12.5px] text-[#FAFAF8]">.n</code>{" "}
-                interop
-              </span>
-            </li>
-            <li className="flex items-baseline gap-3">
-              <span className="font-mono text-[11px] text-[#FAFAF8]/50">—</span>
-              <span>Portable assembly with 128 to 512 bit SIMD vectors</span>
             </li>
           </ul>
         </div>
@@ -297,7 +293,8 @@ export function Features() {
         <h3 className="text-[22px] font-medium tracking-[-0.015em] text-[#0E0E10]">Portable Assembly</h3>
         <p className="mt-3 text-pretty text-[15.5px] leading-[1.8] text-[#525252]">
           Assembly written in .x files with typed variables, automatic register allocation and ABI, and SIMD vector types
-          from 128 to 512 bits, built for arm64 and amd64 from one source, and macros that encode machine instructions
+          from 128 to 512 bits, built for arm64, amd64 and riscv64 from one source, with custom machine instructions via
+          inst
         </p>
         <div className="mt-auto space-y-4 pt-8">
           <div className="overflow-x-auto bg-[#F0F0EE] px-5 py-3">
@@ -348,6 +345,21 @@ export function UseCases() {
 }
 
 const PROJECTS = [
+  {
+    name: "cpui-x",
+    text: "Lightweight native desktop UI library rendered purely on CPU",
+    href: "https://github.com/weiwenhao/cpui-x",
+  },
+  {
+    name: "nacoo",
+    text: "macOS launcher built on cpui-x, only 4 MB binary",
+    href: "https://github.com/weiwenhao/nacoo",
+  },
+  {
+    name: "naxui",
+    text: "Native GPU-rendered declarative UI framework for desktop and Web",
+    href: "https://github.com/wzzc-dev/naxui",
+  },
   { name: "Dbdriver", text: "mysql/postgresql/redis driver", href: "https://github.com/weiwenhao/dbdriver" },
   {
     name: "API Framework",

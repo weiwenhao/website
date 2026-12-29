@@ -100,7 +100,7 @@ export default function RootLayout({
                     <Github className="h-4 w-4" />
                   </a>
                   <a
-                    href="https://x.com/nature_lang"
+                    href="https://x.com/nax_lang"
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="X / Twitter"

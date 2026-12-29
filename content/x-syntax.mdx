@@ -1,0 +1,1649 @@
+# X Syntax
+
+## Source Code Structure
+
+X mode source files use the `.x` extension. Save the following program as `main.x`.
+
+```nax showLineNumbers
+fn main() { // Execution starts in main
+    println('hello world')
+}
+```
+
+Run the following commands in the directory containing `main.x`. The program prints `hello world`.
+
+```bash
+nax build main.x
+./main
+```
+
+X mode has no garbage collector. The program above uses a string literal, so there is nothing to free. To allocate memory at run time, for example to grow a list, choose an allocator and release the memory when you are done.
+
+## Variables and Constants
+
+Declare a variable with an explicit type or use `var` to infer its type from the initializer.
+
+```nax
+const SIZE = 4
+
+fn main() {
+    var count = 3 // int
+    u8 flags = 1
+    bool ready = true
+    string name = 'nax'
+    count += 1
+    println(name, count == SIZE, ready, flags) // nax true true 1
+}
+```
+
+Use `const` to declare a constant. Both variables and constants need an initial value. You can assign a new value of the same type to a variable.
+
+### Type Conversion
+
+Dividing two integers gives an integer. To keep the fractional part, convert the operands to floating point with `as` before dividing.
+
+```nax
+fn main() {
+    int total = 7
+    int count = 2
+    println(total / count) // 3
+    println((total as f64) / (count as f64)) // 3.500000
+}
+```
+
+## Arrays
+
+`[int;4]` is an array of four integers. Indexes start at zero, and the length is part of the type.
+
+```nax
+fn main() {
+    [int;4] list = [1, 2, 3, 4]
+    list[2] = 30
+    println(list[0], list[2]) // 1 30
+}
+```
+
+A local array needs no explicit cleanup. If you only know the number of elements at run time, use a `vec`, described below.
+
+## Control Structures
+
+### if Syntax
+
+The condition expression after `if` must have type `bool` and does not need parentheses. Use `else if` to check multiple conditions in order.
+
+```nax
+fn main() {
+    int n = 23
+    if n < 0 {
+        println('negative')
+    } else if n == 0 {
+        println('zero')
+    } else {
+        println('positive') // positive
+    }
+}
+```
+
+If you only need to assign a variable based on a condition, use the ternary operator `? :`.
+
+```nax
+fn main() {
+    int a = 12
+    int b = 23
+    var max = a > b ? a : b
+    println(max) // 23
+}
+```
+
+### for Syntax
+
+X mode supports classic loops, conditional loops, and iteration loops. Using the sum from 1 to 100 as an example, here are all three forms.
+
+#### Classic Loop
+
+`for` is followed by an initialization statement, a loop condition, and an update statement, separated by semicolons.
+
+```nax
+fn main() {
+    int sum = 0
+    for int i = 1; i <= 100; i += 1 {
+        sum += i
+    }
+    println(sum) // 5050
+}
+```
+
+`int i = 1` runs only once. `i <= 100` is checked before each entry into the loop body, and `i += 1` runs after each execution of the loop body.
+
+> Nax does not have `++` or `--` syntax; use `i += 1` to increment and `i -= 1` to decrement.
+
+The update statement can also be written as `i -= 2`. For example, starting from 10 and printing all even numbers greater than 0 in reverse order:
+
+```nax
+fn main() {
+    for int i = 10; i > 0; i -= 2 {
+        println(i) // 10, 8, 6, 4, 2
+    }
+}
+```
+
+#### Conditional Loop
+
+Writing only a single condition expression after `for` works like `while` in C. The summing example above can also be written as:
+
+```nax
+fn main() {
+    int sum = 0
+    int i = 1
+    for i <= 100 {
+        sum += i
+        i += 1
+    }
+    println(sum) // 5050
+}
+```
+
+If you need to decide inside the loop body when to exit, use `for true` and leave the loop with `break` when the condition is met.
+
+```nax
+fn main() {
+    int n = 1
+    for true {
+        if n >= 100 {
+            break
+        }
+        n *= 2
+    }
+    println(n) // 128
+}
+```
+
+Here `true` cannot be omitted; writing `for { ... }` directly is a compile error.
+
+#### Iteration Loop
+
+**Iterating over a range**
+
+`for i in 1..101` starts at 1 and increments `i` by 1 each iteration. The range includes the start value and excludes the end value, so the last value of `i` in the loop body is 100.
+
+```nax
+fn main() {
+    int sum = 0
+    for i in 1..101 {
+        sum += i
+    }
+    println(sum) // 5050
+}
+```
+
+A range accepts only one iteration variable. When the start value is greater than or equal to the end value, the loop body does not execute at all. For example, `5..0` does not print 5 down to 1 in reverse; use a classic loop for reverse iteration.
+
+**Iterating over a fixed-size array**
+
+For a fixed-size array, iterate over its indexes with a range and access each element with `list[i]`.
+
+```nax
+fn main() {
+    [int;3] list = [10, 20, 30]
+    for i in 0..3 {
+        println(i, list[i])
+    }
+    // 0 10
+    // 1 20
+    // 2 30
+}
+```
+
+Note that `list` here has type `[int;3]`; writing `for v in list` directly is a compile error. A `vec`, shown next, can be iterated directly by element.
+
+**Iterating over a vec**
+
+When declaring a single variable, `v` is each element visited. To obtain the index as well, place a variable `i` before `v`.
+
+```nax
+import allocator as ac
+
+fn main() {
+    var list = vec<int>.alloc(&ac.heap, 0, 0)
+    defer list.deinit()
+    list.push(10)
+    list.push(20)
+    list.push(30)
+
+    int sum = 0
+    for v in list {
+        sum += v
+    }
+    println(sum) // 60
+
+    for i, v in list {
+        println(i, v)
+    }
+    // 0 10
+    // 1 20
+    // 2 30
+}
+```
+
+The example above uses `vec<int>.alloc` to create an empty `vec` and calls `deinit` to release its memory when done. Detailed usage is covered in the Vectors and Strings section below.
+
+**Iterating over a string**
+
+When iterating over a string, `for v in s` yields one `u8` byte per iteration. In `for i, v in s`, `i` is the byte offset in the string, starting from 0.
+
+```nax
+fn main() {
+    string s = 'A中'
+    int count = 0
+    for v in s {
+        count += 1
+    }
+    println(count, s.len()) // 4 4
+
+    for i, v in s {
+        println(i, v)
+    }
+    // 0 65
+    // 1 228
+    // 2 184
+    // 3 173
+}
+```
+
+Why does a two-character string loop 4 times? In UTF-8 encoding, `A` takes 1 byte and `中` takes 3 bytes, so the second loop prints the index and value of all 4 bytes in order.
+
+> X mode does not support `chan`. In the current version, creating a `map` with a literal and iterating over it in `.x` compiles, but crashes at run time.
+
+#### break and continue
+
+`break` exits the current loop, and `continue` skips the remaining statements of the current iteration. In a classic loop, executing `continue` still runs the update statement.
+
+The following example sums only the positive numbers before the first zero. It skips `-2` and exits the loop at `0`, so the trailing `5` is not included.
+
+```nax
+fn main() {
+    [int;5] list = [1, -2, 3, 0, 5]
+    int total = 0
+    for int i = 0; i < 5; i += 1 {
+        if list[i] < 0 {
+            continue
+        }
+        if list[i] == 0 {
+            break
+        }
+        total += list[i]
+    }
+    println(total) // 4
+}
+```
+
+### defer
+
+`defer` executes a statement or block of code when the current scope exits. When there are multiple `defer` statements in the same scope, the one declared last runs first.
+
+```nax
+fn main() {
+    defer println('end')
+    defer {
+        println('done')
+    }
+    for i in 0..3 {
+        defer println('leave', i)
+        if i == 0 {
+            continue
+        }
+        break
+    }
+    println('after loop')
+}
+```
+
+A loop body is also a scope. The first iteration advances to the next round via `continue`, and the second exits the loop via `break`; leaving the loop body executes `defer println('leave', i)` both times. Finally, when `main` returns, the two outer `defer` statements run, producing the following output:
+
+```text
+leave 0
+leave 1
+after loop
+done
+end
+```
+
+### match
+
+`match` tests the branches in order and returns the value of the first matching branch. `_` handles the remaining cases.
+
+```nax
+fn sign(int n):int {
+    return match {
+        n < 0 -> -1
+        n == 0 -> 0
+        _ -> 1
+    }
+}
+
+fn main() {
+    println(sign(-8), sign(0), sign(3)) // -1 0 1
+}
+```
+
+## Functions
+
+Declare a function with `fn`. Each parameter type precedes its name, and the return type follows `:`. To return both a quotient and a remainder, use a tuple.
+
+```nax
+fn divmod(int a, int b):(int, int) {
+    return (a / b, a % b)
+}
+
+fn main() {
+    var (q, r) = divmod(17, 5)
+    println(q, r) // 3 2
+}
+```
+
+### Function Parameters
+
+`fn(int):int` describes a function that takes an integer and returns an integer. Here `apply` calls `double` twice.
+
+```nax
+fn double(int n):int {
+    return n * 2
+}
+
+fn apply(fn(int):int f, int n):int {
+    return f(f(n))
+}
+
+fn main() {
+    var f = double
+    println(apply(f, 3)) // 12
+}
+```
+
+### Closures
+
+An anonymous function can capture variables from its enclosing function. `counter` returns a function that increments `start` on each call.
+
+```nax
+fn counter(int start):fn():int {
+    return fn():int {
+        start += 1
+        return start
+    }
+}
+
+fn main() {
+    var a = counter(10)
+    println(a()) // 11
+    var b = a
+    println(a()) // 12
+    println(a()) // 13
+    println(b()) // 12
+}
+```
+
+Why does the last call print 12? When `var b = a` runs, `start` in `a` is 11. `b` gets its own copy of 11. The next two calls to `a` update only its own copy.
+
+Captured variables are stored inline inside the function value itself; `deinit` is neither needed nor present. Each closure has its own distinct concrete type, so you cannot assign two closures with different capture environments to the same variable, nor return different closures from different branches of the same function. To store a closure in a struct field, use a generic type parameter.
+
+```nax
+type holder_t<F> = struct {
+    F next
+}
+
+fn make_holder<F>(F cb):holder_t<F> {
+    return holder_t<F>{next: cb}
+}
+
+fn main() {
+    int base = 10
+    var h = make_holder(fn():int {
+        base += 1
+        return base
+    })
+    println(h.next(), h.next()) // 11 12
+}
+```
+
+> A closure that captures variables cannot be cast with `as anyptr`. A callback passed to C must be an ordinary function that does not capture variables.
+
+### Inline Control
+
+The compiler automatically inlines small functions at call sites. For explicit control, place `#inline always` or `#inline never` above `fn`.
+
+```nax
+#inline always
+fn clamp(int v, int lo, int hi):int {
+    if v < lo {
+        return lo
+    }
+    if v > hi {
+        return hi
+    }
+    return v
+}
+
+#inline never
+fn slow_add(int a, int b):int {
+    return a + b
+}
+
+fn main() {
+    println(clamp(12, 0, 10), slow_add(3, 4)) // 10 7
+}
+```
+
+`#inline` can only annotate `fn`, and cannot be declared more than once on the same function. If a function marked `#inline always` cannot be inlined (for example, a recursive function), compilation fails immediately.
+
+## Pointers
+
+Use `&` to take the address of a variable and `*` to access the value at that address. `add` takes a `ptr<int>` and updates `n` in `main`.
+
+```nax
+fn add(ptr<int> p, int value) {
+    *p += value
+}
+
+fn main() {
+    int n = 1
+    add(&n, 2)
+    println(n) // 3
+}
+```
+
+When a closure captures a pointer, it copies the address. To make two counters update the same variable, capture a pointer to it.
+
+```nax
+fn main() {
+    int n = 10
+    var p = &n
+    var a = fn() {
+        *p += 1
+    }
+    var b = a
+    a()
+    b()
+    println(n) // 12
+}
+```
+
+> The pointed-to variable must stay alive while you use the pointer. Both calls here run before `main` returns. A captured pointer does not extend the lifetime of `n`.
+
+## Structs
+
+Use `type` to declare a type. The following rectangle has one method to compute its area and another to resize it.
+
+```nax
+type rect_t = struct {
+    int width
+    int height
+}
+
+fn rect_t.area(self):int {
+    return self.width * self.height
+}
+
+fn rect_t.resize(*self, int w, int h) {
+    self.width = w
+    self.height = h
+}
+
+fn main() {
+    var r = rect_t{width: 3, height: 4}
+    var other = r
+    r.resize(5, 6)
+    println(r.area(), other.area()) // 30 12
+}
+```
+
+`self` receives the struct by value and `*self` receives a pointer to it. `other` is a copy of `r`, so its dimensions are still 3 and 4 after `r.resize`.
+
+## Interfaces
+
+If a function only needs the area of a shape, declare an interface with an `area` method. The interface name follows `:` in the type declaration.
+
+```nax
+type shape = interface {
+    fn area():int
+}
+
+type square:shape = struct {
+    int side
+}
+
+fn square.area(*self):int {
+    return self.side * self.side
+}
+
+fn print_area(shape s) {
+    println(s.area())
+}
+
+fn main() {
+    var sq = square{side: 3}
+    print_area(&sq) // 9
+    // print_area(sq) // x pass a pointer
+}
+```
+
+In X mode, pass a pointer explicitly when converting a struct to an interface. The interface stores the address of `sq`, so `sq` must remain valid while the interface is in use.
+
+## Generics
+
+A type parameter lets the same function swap two integers or two bytes.
+
+```nax
+fn swap<T>(ptr<T> a, ptr<T> b) {
+    var tmp = *a
+    *a = *b
+    *b = tmp
+}
+
+fn main() {
+    int a = 1
+    int b = 2
+    swap(&a, &b)
+    println(a, b) // 2 1
+
+    u8 c = 3
+    u8 d = 4
+    swap<u8>(&c, &d)
+    println(c, d) // 4 3
+}
+```
+
+The compiler infers `int` from `&a` and `&b` in the first call. The second call specifies `u8` explicitly.
+
+## Enums and Union Types
+
+Use `enum` to declare an enumeration. Access each member through the type name. This example defines two ways to open a file.
+
+```nax
+type mode_t = enum {
+    READ,
+    WRITE,
+}
+
+fn main() {
+    var mode = mode_t.READ
+    if mode == mode_t.READ {
+        println('read')
+    }
+}
+```
+
+Use a union when a variable can hold either an `int` or an `f64`. Test the current type with `is`.
+
+```nax
+type number = int|f64
+
+fn show(number n) {
+    if n is int {
+        println('int', n)
+    } else {
+        println('f64', n as f64)
+    }
+}
+
+fn main() {
+    show(12) // int 12
+    show(1.5) // f64 1.500000
+}
+```
+
+## Memory Management
+
+A function can return a struct by value. If it returns a pointer instead, the storage must outlive the call. Decide who provides that storage and when it can be released.
+
+### heap
+
+`create` allocates a `point_t` on the heap and returns its address. The caller releases it with `ac.free`.
+
+```nax
+import allocator as ac
+
+type point_t = struct {
+    int x
+    int y
+}
+
+fn create(int x, int y):ptr<point_t> {
+    return ac.new(point_t{x: x, y: y})
+}
+
+fn main() {
+    var p = create(3, 4)
+    defer ac.free(p)
+    println(p.x, p.y) // 3 4
+}
+```
+
+`ac.new` allocates enough space for its argument and copies the value into that space. `defer ac.free(p)` runs when `main` returns. Placing it inside `create` would free the memory before the caller could use it.
+
+### arena
+
+A parser might allocate a small record for the offset and length of each word in a file. Once it finishes processing the file, it can release all the records together using an arena.
+
+```nax
+import allocator.arena
+
+type token_t = struct {
+    int offset
+    int len
+}
+
+fn main() {
+    var ar = arena.init(4096)
+    defer ar.deinit()
+
+    var a = ar.new(token_t{offset: 0, len: 5})
+    var b = ar.new(token_t{offset: 6, len: 3})
+    println(a.offset, b.offset + b.len) // 0 9
+}
+```
+
+`4096` is the initial block size in bytes. When an allocation no longer fits in the current block, the arena obtains another block. `ar.deinit()` releases all the blocks, including the storage for both `a` and `b`.
+
+## Vectors and Strings
+
+### vec
+
+`[int;3]` is a fixed-size array. `[int]` is shorthand for `vec<int>`. In X mode, create a vector with `alloc`, passing the allocator, the default element value and the initial length.
+
+```nax
+import allocator as ac
+
+fn main() {
+    // [int] list = [1, 2, 3] // x vector literals are unsupported
+    var list = vec<int>.alloc(&ac.heap, 0, 3)
+    defer list.deinit()
+    println(list.len(), list[2]) // 3 0
+    list[0] = 12
+    list.push(100)
+    println(list.len(), list[0], list[3]) // 4 12 100
+}
+```
+
+An initial length of 3 gives you three elements already set to zero. `push(100)` adds the fourth element. Pass 0 as the length to start with an empty vector.
+
+> `push` can move the elements to a larger allocation. If the vector grows, take the address of the element again before using it.
+
+### string
+
+Use string literals directly. To copy a sequence of bytes, pass an allocator, the starting address and the byte count to `string.alloc`.
+
+```nax
+import allocator as ac
+
+fn main() {
+    string s = 'hello nax'
+    var word = string.alloc(&ac.heap, s.ref(), 5)
+    defer word.deinit()
+    println(word, word.len()) // hello 5
+    println(s, s.len()) // hello nax 9
+}
+```
+
+Only the first five bytes are copied. `word.deinit()` frees the copy. The original literal `s` is still valid.
+
+> In `.x`, string concatenation (`a + b`) and `as` conversions between `string` and `[u8]` require GC allocation, so both are compile errors. To concatenate or convert, copy the data using `string.alloc` or `vec<u8>.alloc` with an allocator.
+
+### Choosing an Allocator
+
+The previous examples use `&ac.heap`. When a vector and a string have the same lifetime, pass `ar` as the first argument to both constructors.
+
+```nax
+import allocator.arena
+
+fn main() {
+    var ar = arena.init(4096)
+    defer ar.deinit()
+    var words = vec<string>.alloc(ar, '', 0)
+    string s = 'hello nax'
+    words.push(string.alloc(ar, s.ref(), 5))
+    println(words[0]) // hello
+}
+```
+
+The arena owns both the vector storage and the string bytes. With a heap allocator, `words.deinit()` would release only the vector storage. Free each separately allocated string before releasing the vector.
+
+## Error Handling
+
+### errdef and catch
+
+Declare an error with `errdef`. A `!` after the return type means the function may throw an error. `divide` uses `throw` when the divisor is zero.
+
+```nax
+errdef DIV_ZERO 'division by zero'
+
+fn divide(int a, int b):int! {
+    if b == 0 {
+        throw DIV_ZERO
+    }
+    return a / b
+}
+
+fn main() {
+    var result = divide(10, 0) catch e {
+        println(e == DIV_ZERO, e.msg()) // true division by zero
+        -1
+    }
+    println(result) // -1
+}
+```
+
+On success, `result` receives the quotient. On error, the `catch` block runs and its last expression, `-1`, supplies the value of `result`.
+
+### errable
+
+Use `errable<T, E>` to specify both the result type `T` and the error type `E`. Here the error is the index of the first negative element.
+
+```nax
+fn sum([int;3] list):errable<int, int> {
+    int total = 0
+    for i in 0..3 {
+        if list[i] < 0 {
+            throw i
+        }
+        total += list[i]
+    }
+    return total
+}
+
+fn main() {
+    var total = sum([1, -2, 3]) catch index {
+        println('index', index) // index 1
+        0
+    }
+    println(total) // 0
+}
+```
+
+## Modules
+
+Each `.x` file is a module. Use `pub` to expose a function and `import` to use it from another file. Save these two files in the same directory.
+
+```nax
+// calc.x
+pub fn square(int n):int {
+    return n * n
+}
+
+// main.x
+import 'calc.x'
+
+fn main() {
+    println(calc.square(12)) // 144
+}
+```
+
+### Calling Across Modes
+
+Rename `main.x` to `main.n` and run `nax build main.n`. The call to `calc.square` works directly from N mode too.
+
+To call a `.n` function from `.x`, start a coroutine with `go`. Use `await` on the returned future to get the result.
+
+```nax
+// util.n
+pub fn sum(int n):int {
+    int total = 0
+    for int i = 1; i <= n; i += 1 {
+        total += i
+    }
+    return total
+}
+
+// main.x
+import 'util.n'
+
+fn main() {
+    // var n = util.sum(100) // x cannot call a .n function directly
+    var fu = go util.sum(100)
+    var total = fu.await() catch e {
+        -1
+    }
+    fu.deinit()
+    println(total) // 5050
+}
+```
+
+`fu.await()` waits for the coroutine to finish. Use `fu.await_void()` for a function with no return value. Release the future with `fu.deinit()` after waiting.
+
+> In `.x`, `go` can only start a `.n` function. Arguments and results cannot contain GC-managed types such as `string`, `vec` or `map`. X mode does not support channels.
+
+### Conditional Compilation
+
+Use the file-level directive `#!target` and the declaration-level attribute `#target` to select code by target operating system or architecture. Filename suffixes (such as `.linux.x`) are no longer used for platform selection.
+
+- `#!target` must be the first statement in the file (before `mod` if `mod` is used) and controls whether the entire file is compiled.
+- `#target` is placed above a single declaration. It can annotate `fn`, `asm`, `inst`, `macro`, `const fn`, `type`, `const`, `var`, `errdef`, `test`, and top-level macro calls, but cannot annotate `import` or `mod`.
+- Multiple targets are separated by commas for logical OR. Only positive target lists are supported; negation with `!` is not supported, and multiple `#target` attributes cannot be stacked on the same declaration.
+
+Supported targets include `linux`, `darwin`, `windows`, `amd64`, `arm64`, `riscv64`, as well as combined targets `linux_amd64`, `linux_arm64`, `linux_riscv64`, `darwin_amd64`, `darwin_arm64`, and `windows_amd64`.
+
+```nax
+#target linux, darwin
+const OS_GROUP = 'unix'
+
+#target windows
+const OS_GROUP = 'windows'
+
+#target arm64
+fn arch_tag():string {
+    return 'arm64'
+}
+
+#target amd64, riscv64
+fn arch_tag():string {
+    return 'other'
+}
+
+fn main() {
+    println(OS_GROUP, arch_tag())
+}
+```
+
+When `#!target` or `#target` uniquely identifies a single architecture (such as `#!target arm64`), `asm` and `inst` in that file or declaration can directly use that architecture's hardware registers (such as `arm64.X9`, `amd64.R10`, `riscv64.T0`).
+
+## Interacting with C
+
+Use `#linkid` to specify the C symbol and omit the function body. This example calls `abs` from the C standard library.
+
+```nax
+#linkid abs
+fn c_abs(i32 value):i32
+
+fn main() {
+    println(c_abs(-42)) // 42
+}
+```
+
+The C declaration is `int abs(int)`. Both the parameter and the result use `i32` here. Match the parameter and return types to the C declaration on the target platform.
+
+### C String Conversion
+
+`string.to_cstr()` returns a null-terminated (`\0`) C string pointer. Conversely, to convert a `libc.cstr` returned from C into a Nax string, you cannot call `cstr.to_string()` in `.x` because it relies on GC (causing a compile error). Instead, call `string.from_cstr` with an allocator and release the string when done.
+
+```nax
+import allocator as ac
+import libc
+
+fn main() {
+    var raw = libc.strdup('hello'.to_cstr())
+    defer libc.free(raw as anyptr)
+
+    var s = string.from_cstr(&ac.heap, raw)
+    defer s.deinit()
+    println(s, s.len()) // hello 5
+}
+```
+
+### C Callbacks and Linker Options
+
+To pass a callback function to C code, the callback must be defined in a `.x` file and must not capture outer variables. `.n` functions depend on the coroutine and GC runtime and cannot be invoked directly as C callbacks.
+
+When building with the built-in ELF / Mach-O linker, dead-code stripping (`--gc-sections` / `-dead_strip`) is enabled by default, automatically discarding functions and data unreachable from the entry point; pure `.x` programs also omit the metadata required by the GC and coroutine scheduler. Common `--ldflags` options include:
+
+- `-s`: Strip symbol names from the symbol table to reduce binary size.
+- `-no_exported_symbols`: Remove the export table on macOS.
+- `-u _name`: Keep a symbol on macOS that is only looked up via `dlsym`, preventing dead-code stripping from removing it.
+- `--no-gc-sections`: Disable the default dead-code stripping.
+
+## Macros
+
+Invoke a macro with `@`. The compiler expands it at the call site. The generic `swap` function above takes two addresses. A macro can take the variable names directly.
+
+```nax
+macro swap(ident a, ident b) -> quote {
+    var tmp = $a
+    $a = $b
+    $b = tmp
+}
+
+fn main() {
+    int a = 1
+    int b = 2
+    int tmp = 100
+    @swap(a, b)
+    println(a, b, tmp) // 2 1 100
+}
+```
+
+`ident` accepts an identifier. Expansion replaces `$a` and `$b` with the supplied names. The macro's `tmp` is separate from `tmp` in `main`.
+
+For low-level memory operations and assembly, the built-in macros `@sizeof(T)` and `@offsetof(T, field)` return the byte size of a type and the byte offset of a struct field, respectively.
+
+```nax
+type header_t = struct {
+    u32 magic
+    i64 length
+}
+
+fn main() {
+    println(@sizeof(header_t), @offsetof(header_t, length)) // 16 8
+}
+```
+
+## Portable Assembly
+
+Suppose you want to write a function that takes two integers `a` and `b` and returns `a + b`. Here it is implemented with `fn` and with `asm`.
+
+```nax
+fn add(i64 a, i64 b):i64 {
+    return a + b
+}
+
+asm add2(i64 a, i64 b):i64 {
+    i64 sum = ADD a, b
+    RET sum
+}
+
+fn main() {
+    println(add(3, 4)) // 7
+    println(add2(3, 4)) // 7
+}
+```
+
+`asm` can only be declared in `.x` files. The function name, parameters, return type, and call syntax are the same as `fn`; the difference is that the body uses instructions directly.
+
+Look at the first line, `i64 sum = ADD a, b`. `ADD` is the addition instruction, and `a` and `b` are the two values it reads, also called source operands. `sum` on the left of `=` holds the result. When calling `add2(3, 4)`, `sum` becomes `7` after this line. Then `RET sum` returns `7` to the caller.
+
+`ADD` here is an instruction defined by Nax. When compiling this function for `arm64`, `amd64`, and `riscv64`, the compiler selects the corresponding machine instructions for each architecture and allocates registers for `a`, `b`, and `sum`. Switching target architectures lets you reuse the source of `add2` directly — that is what makes it portable.
+
+### Variables and Immediates
+
+Registers are locations inside the CPU used to hold temporary data. You can write a complete assembly function using ordinary variables and let the compiler decide which registers to use.
+
+```nax
+asm twice_plus_one(i64 n):i64 {
+    i64 result = MOV n
+    result = ADD result, n
+    result = ADD result, 1
+    RET result
+}
+
+fn main() {
+    println(twice_plus_one(3)) // 7
+}
+```
+
+| Instruction | Execution | Value of `result` |
+| --- | --- | --- |
+| `i64 result = MOV n` | Copies the value of `n` to `result`; `n` remains 3 | 3 |
+| `result = ADD result, n` | Reads the previous `result` and `n`, adds them, and writes back to `result` | 6 |
+| `result = ADD result, 1` | Adds the constant `1` written directly in the instruction; this `1` is called an immediate | 7 |
+
+`i64 result = MOV n` can also be shortened to `i64 result = n`. If the result type can be inferred from the operands, you can omit the type on first assignment too, such as `result = ADD n, n`.
+
+Only one instruction is allowed per line. To compute `a * b + c`, store the product in a variable first and then add.
+
+```nax
+asm mul_add(i64 a, i64 b, i64 c):i64 {
+    // r = ADD (MUL a, b), c // x instructions cannot be nested
+    product = MUL a, b
+    r = ADD product, c
+    RET r
+}
+
+fn main() {
+    println(mul_add(3, 4, 5)) // 17
+}
+```
+
+### Integer Arithmetic
+
+In the table below, `a` and `b` are `i64` with values `17` and `5`, and `u` and `v` are `u64` with values `17` and `5`. Pay attention to operand order for subtraction, division, and remainder.
+
+| Syntax | Purpose | Result |
+| --- | --- | --- |
+| `r = ADD a, b` | `a` plus `b` | 22 |
+| `r = SUB a, b` | `a` minus `b` | 12 |
+| `r = MUL a, b` | `a` times `b` | 85 |
+| `r = NEG a` | Negation of `a` | -17 |
+| `r = SDIV a, b` | Signed integer division, quotient | 3 |
+| `r = SREM a, b` | Signed integer division, remainder | 2 |
+| `r = UDIV u, v` | Unsigned integer division, quotient | 3 |
+| `r = UREM u, v` | Unsigned integer division, remainder | 2 |
+
+Why does division distinguish between signed and unsigned? Take a single byte: `0xff` is `-1` when interpreted as `i8`, and `255` when interpreted as `u8`. The same binary data produces different results under division.
+
+```nax
+asm quotient(i64 a, i64 b):i64 {
+    q = SDIV a, b
+    RET q
+}
+
+asm remainder(i64 a, i64 b):i64 {
+    r = SREM a, b
+    RET r
+}
+
+fn main() {
+    println(quotient(-17, 5), remainder(-17, 5)) // -3 -2
+}
+```
+
+Signed integer division truncates toward zero. Here `-3 * 5 + (-2)` equals `-17`.
+
+### Floating-Point Arithmetic
+
+To compute the average of two floating-point numbers, sum them with `FADD` and divide by `2.0` with `FDIV`.
+
+```nax
+asm average(f64 a, f64 b):f64 {
+    f64 sum = FADD a, b
+    f64 two = 2.0
+    result = FDIV sum, two
+    RET result
+}
+
+fn main() {
+    println(average(3.0, 4.0)) // 3.500000
+}
+```
+
+In the table below, `a` and `b` are `3.0` and `4.0`. Floating-point instructions use an `F` prefix; writing `ADD a, b` directly is a compile error.
+
+| Syntax | Purpose | Result |
+| --- | --- | --- |
+| `r = FADD a, b` | Floating-point addition | 7.0 |
+| `r = FSUB a, b` | Floating-point subtraction | -1.0 |
+| `r = FMUL a, b` | Floating-point multiplication | 12.0 |
+| `r = FDIV a, b` | Floating-point division | 0.75 |
+| `r = FNEG a` | Floating-point negation | -3.0 |
+
+### Bitwise Operations
+
+Suppose a `u64` holds several bytes. How do you extract the second byte from the least significant end?
+
+```nax
+asm second_byte(u64 n):u64 {
+    shifted = SHR n, 8
+    result = AND shifted, 0xff
+    RET result
+}
+
+fn main() {
+    println(second_byte(0x123456)) // 52
+}
+```
+
+`SHR` shifts `0x123456` right by 8 bits to get `0x1234`, and bitwise AND with `0xff` keeps the lowest 8 bits, producing `0x34`, which is `52` in decimal.
+
+| Syntax | Purpose |
+| --- | --- |
+| `r = AND a, b` | Bitwise AND: 1 when both corresponding bits are 1 |
+| `r = OR a, b` | Bitwise OR: 1 when at least one corresponding bit is 1 |
+| `r = XOR a, b` | Bitwise XOR: 1 when corresponding bits differ |
+| `r = NOT a` | Bitwise NOT: flips 0 to 1 and 1 to 0 |
+| `r = SHL a, 1` | Shift left by 1 bit, filling low bits with 0 |
+| `r = SHR a, 1` | Logical shift right by 1 bit, filling high bits with 0 |
+| `r = SAR a, 1` | Arithmetic shift right by 1 bit, filling high bits with the sign bit |
+
+For example, shifting an `i64` value of `-8` right by 1 bit with `SAR` keeps it negative and gives `-4`. Executing `SHR` fills the most significant bit with 0, yielding a positive number.
+
+### Reading and Writing Memory
+
+The example below increments the element at index `i` in an array by 1 and returns the updated value.
+
+```nax
+asm increment(ptr<[i64;3]> p, i64 i):i64 {
+    anyptr addr = LEA [p + i * 8]
+    i64 value = LD [addr]
+    value = ADD value, 1
+    [addr] = ST value
+    RET value
+}
+
+fn main() {
+    [i64;3] list = [10, 20, 30]
+    println(increment(&list, 1)) // 21
+    println(list[1]) // 21
+}
+```
+
+`p` points to the start of the array. Each `i64` occupies 8 bytes, so element 0 is at `p`, element 1 is at `p + 8`, and element 2 is at `p + 16`.
+
+| Syntax | Purpose | When `i` is 1 |
+| --- | --- | --- |
+| `anyptr addr = LEA [p + i * 8]` | Compute address | `addr` points to `list[1]` |
+| `i64 value = LD [addr]` | Read an `i64` from the address | `value` becomes 20 |
+| `value = ADD value, 1` | Modify variable | `value` becomes 21; the array element is still 20 |
+| `[addr] = ST value` | Write `value` back to memory | `list[1]` becomes 21 |
+
+When reading only once, you can write `i64 value = LD [p + i * 8]` directly. `LD` needs to know how many bytes to read, so the destination type must be specified. `ST` determines the byte width from the type of the value being written; when storing an immediate, write `[p] = ST 5 as i64`.
+
+The full address form is `[base + index * scale + disp]`, where `base` is the starting address, `index` is the index, `scale` can be `1`, `2`, `4`, or `8`, and `disp` is an extra byte offset. For example, `[p + i * 8 + 8]` points to the next `i64`. You are responsible for ensuring the address is valid before accessing it — in the example above, `i` may only be `0`, `1`, or `2`.
+
+#### Struct Field Offsets
+
+In assembly memory operands and immediates, you can use `@offsetof(T, field)` and `@sizeof(T)` directly in offset calculations without computing aligned byte offsets by hand.
+
+```nax
+type pair_t = struct {
+    i32 a
+    i64 b
+}
+
+asm sum_b(ptr<[pair_t;2]> p):i64 {
+    i64 first = LD [p + @offsetof(pair_t, b)]
+    i64 second = LD [p + @sizeof(pair_t) + @offsetof(pair_t, b)]
+    r = ADD first, second
+    RET r
+}
+
+fn main() {
+    [pair_t;2] list = [pair_t{a: 1, b: 10}, pair_t{a: 2, b: 32}]
+    println(sum_b(&list)) // 42
+}
+```
+
+#### Allocating Space on the Stack
+
+`stack` reserves space in the current function's stack frame. The example below reserves 16 bytes, writes two `i64` values at offsets 0 and 8, and swaps them.
+
+```nax
+asm swap_first(ptr<[i64;2]> p) {
+    i64 a = LD [p]
+    i64 b = LD [p + 8]
+    [p] = ST b
+    [p + 8] = ST a
+    RET
+}
+
+asm first_after_swap(i64 a, i64 b):i64 {
+    stack [i64;2] buf
+    ptr<[i64;2]> p = LEA buf
+    [p] = ST a
+    [p + 8] = ST b
+    swap_first(p)
+    i64 result = LD [p]
+    RET result
+}
+
+fn main() {
+    println(first_after_swap(3, 7)) // 7
+}
+```
+
+`LEA buf` gets the starting address of this space. The lifetime of `buf` ends when the function returns, so this example reads out the first element to return it; you must not return the address of `buf` for the caller to keep using.
+
+### Type Conversion
+
+Conversion instructions require specifying the destination type. For example, when converting an `i8` to an `i64`, the original 8 bits go in the low bits — what fills the extra 56 bits?
+
+```nax
+asm signed_value(i8 n):i64 {
+    i64 r = SEXT n
+    RET r
+}
+
+asm unsigned_value(i8 n):u64 {
+    u64 r = UEXT n
+    RET r
+}
+
+fn main() {
+    println(signed_value(-1), unsigned_value(-1)) // -1 255
+}
+```
+
+`-1` as an `i8` has all 8 bits set to 1. `SEXT` fills the upper bits with the original sign bit, so the result stays `-1`. `UEXT` fills the upper bits with 0, leaving only the low 8 bits set to 1, so the result is `255`.
+
+| Syntax | Purpose |
+| --- | --- |
+| `i64 r = SEXT n` | Sign extension, preserving the sign |
+| `u64 r = UEXT n` | Zero extension, filling high bits with 0 |
+| `u8 r = TRUNC n` | Integer truncation, keeping only the low 8 bits (for example, 258 becomes 2) |
+| `f64 r = FEXT x` | Extend `f32` to `f64` |
+| `f32 r = FTRUNC x` | Convert `f64` to `f32`, possibly losing precision |
+| `i64 r = FTOSI x` | Convert floating-point to signed integer, discarding the fractional part |
+| `u64 r = FTOUI x` | Convert floating-point to unsigned integer; input should be within the target type's representable range |
+| `f64 r = SITOF n` | Convert signed integer to floating-point |
+| `f64 r = UITOF n` | Convert unsigned integer to floating-point |
+| `u32 r = BITCAST x` | Reinterpret the 32 bits of an `f32` directly as a `u32`; source and target types must have the same width |
+
+Both functions below convert `1.0` to `u32` — what is the difference between their results?
+
+```nax
+asm value(f32 x):u32 {
+    u32 n = FTOUI x
+    RET n
+}
+
+asm bits(f32 x):u32 {
+    u32 n = BITCAST x
+    RET n
+}
+
+fn main() {
+    println(value(1.0)) // 1
+    println(bits(1.0)) // 1065353216
+}
+```
+
+`FTOUI` produces the numeric value `1`. `BITCAST` preserves the binary representation of floating-point `1.0` (`0x3f800000`), which prints as `1065353216` when interpreted as an unsigned integer.
+
+### Comparisons and Branches
+
+To check `a < b`, you can either store the result in a `bool` variable using `SLT`, or jump directly to a specified label when the condition holds using `BLT`.
+
+```nax
+asm less(i64 a, i64 b):bool {
+    bool ok = SLT a, b
+    RET ok
+}
+
+asm min_value(i64 a, i64 b):i64 {
+    BLT a, b, smaller
+    RET b
+smaller:
+    RET a
+}
+
+fn main() {
+    println(less(3, 5), min_value(3, 5)) // true 3
+    println(less(7, 5), min_value(7, 5)) // false 5
+}
+```
+
+`smaller:` is a label marking the location of the next instruction. On the first call to `min_value`, 3 is less than 5, so execution jumps to `smaller` and runs `RET a`. On the second call, 7 is not less than 5, so execution falls through to the next line, `RET b`.
+
+#### Assigning Comparison Results to Variables
+
+Each cell below shows one instruction, where `r` has type `bool`. Checking integer equality only compares bits, so both signed and unsigned integers use `SEQ` and `SNE`.
+
+| Condition | Signed Integer | Unsigned Integer | Floating-Point |
+| --- | --- | --- | --- |
+| `a == b` | `r = SEQ a, b` | `r = SEQ a, b` | `r = FSEQ a, b` |
+| `a != b` | `r = SNE a, b` | `r = SNE a, b` | `r = FSNE a, b` |
+| `a < b` | `r = SLT a, b` | `r = ULT a, b` | `r = FSLT a, b` |
+| `a <= b` | `r = SLE a, b` | `r = ULE a, b` | `r = FSLE a, b` |
+| `a > b` | `r = SGT a, b` | `r = UGT a, b` | `r = FSGT a, b` |
+| `a >= b` | `r = SGE a, b` | `r = UGE a, b` | `r = FSGE a, b` |
+
+#### Branching on Condition
+
+The last operand `done` is the target label name, which you can replace with your own label. Include a colon when declaring a label (`done:`), and write just `done` when branching.
+
+| Branch Condition | Signed Integer | Unsigned Integer | Floating-Point |
+| --- | --- | --- | --- |
+| `a == b` | `BEQ a, b, done` | `BEQ a, b, done` | `FBEQ a, b, done` |
+| `a != b` | `BNE a, b, done` | `BNE a, b, done` | `FBNE a, b, done` |
+| `a < b` | `BLT a, b, done` | `BULT a, b, done` | `FBLT a, b, done` |
+| `a <= b` | `BLE a, b, done` | `BULE a, b, done` | `FBLE a, b, done` |
+| `a > b` | `BGT a, b, done` | `BUGT a, b, done` | `FBGT a, b, done` |
+| `a >= b` | `BGE a, b, done` | `BUGE a, b, done` | `FBGE a, b, done` |
+
+### Loops
+
+Earlier we used `for i in 0..n` to iterate over indexes. In assembly, you can use two labels: one marking the start of the loop and another marking the end. `JMP loop` jumps unconditionally to `loop`.
+
+The example below computes the dot product of two arrays — multiplying elements at the same index and summing all the products. Here `n` is the number of elements to process, ranging from 0 to 4.
+
+```nax
+asm dot(ptr<[f64;4]> a, ptr<[f64;4]> b, u64 n):f64 {
+    f64 acc = 0.0
+    u64 i = 0
+loop:
+    BUGE i, n, done // jump to done when i >= n
+    f64 x = LD [a + i * 8] // read memory
+    f64 y = LD [b + i * 8]
+    p = FMUL x, y // type of p is inferred from x and y as f64
+    acc = FADD acc, p
+    i = ADD i, 1
+    JMP loop
+done:
+    RET acc
+}
+
+fn main() {
+    [f64;4] a = [1.0, 2.0, 3.0, 4.0]
+    [f64;4] b = [5.0, 6.0, 7.0, 8.0]
+    println(dot(&a, &b, 4)) // 70.000000
+}
+```
+
+On the first execution of `BUGE i, n, done`, `i` is 0 and `n` is 4, so execution continues. The two `LD` instructions read `1.0` and `5.0`, `FMUL` gives `5.0`, and `FADD` adds it into `acc`. Finally `i` is incremented by 1, and `JMP loop` returns to the start of the loop.
+
+| `i` | `x` | `y` | `p` | `acc` after addition |
+| --- | --- | --- | --- | --- |
+| 0 | 1 | 5 | 5 | 5 |
+| 1 | 2 | 6 | 12 | 17 |
+| 2 | 3 | 7 | 21 | 38 |
+| 3 | 4 | 8 | 32 | 70 |
+
+When `i` equals 4, `BUGE` jumps to `done` and executes `RET acc`. Putting the check before reading the arrays lets `n == 0` return `0.0` immediately.
+
+### Function Calls and Return Values
+
+To call a function from `asm`, write `func_name(args)` directly. The compiler passes arguments and retrieves the return value according to the target platform's calling convention.
+
+```nax
+fn square(i64 x):i64 {
+    return x * x
+}
+
+asm sum_squares(i64 a, i64 b):i64 {
+    i64 x = square(a)
+    i64 y = square(b)
+    r = ADD x, y
+    RET r
+}
+
+fn main() {
+    println(sum_squares(3, 4)) // 25
+}
+```
+
+The first call `square(3)` produces 9, the second call `square(4)` produces 16, and `RET r` returns 25. If a function has no return value, write `RET` alone, as in `swap_first` above.
+
+`NOP` is a no-operation instruction that simply proceeds to the next instruction. It takes no operands and returns nothing, and can be written on its own line.
+
+### Specifying Registers
+
+If you want to specify a register yourself, name the variable `R0`, `S0`, and so on. For example, `i64 R0 = n` places `n` into `R0`, and afterward you can write `R0 = ADD R0, 1` directly.
+
+| Name | Purpose |
+| --- | --- |
+| `R0` to `R11` | Hold integers or addresses; may be overwritten across function calls |
+| `S0` to `S11` | Hold integers or addresses; saved and restored by the callee per the calling convention |
+| `F0` to `F11` | Hold floating-point values |
+| `V0` to `V11` | Hold vector values |
+| `SP`, `FP` | Stack pointer and frame pointer; must be restored if modified |
+
+These are generic names defined by Nax, and each architecture provides a different number of directly usable registers. A named register is occupied only from its write until its last read, after which it is released for ordinary variables. In a regular `asm` function, names exceeding the target architecture's register count are treated as ordinary variables.
+
+#### #naked and CALL
+
+A regular function may reserve stack space for local variables on entry and restore it on return. Adding `#naked` tells the compiler not to build a stack frame; `stack` cannot be used, and parameters are no longer bound by the platform calling convention.
+
+A `#naked` assembly function must explicitly specify the registers for its parameters and return values in its signature, and `RET` in its body takes no return value. Call it with `CALL`, specifying the input and output registers matching its signature.
+
+```nax
+#naked
+asm add2(i64 R5, i64 R3): i64 R5 {
+    R5 = ADD R5, R3
+    RET
+}
+
+#naked
+asm div_mod(i64 R0, i64 R1): (i64 R2, i64 R3) {
+    R2 = SDIV R0, R1
+    R3 = SREM R0, R1
+    RET
+}
+
+asm calc(i64 a, i64 b):i64 {
+    i64 R5 = a
+    i64 R3 = b
+    R5 = CALL add2(R5, R3)
+
+    i64 R0 = R5
+    i64 R1 = 10
+    R2, R3 = CALL div_mod(R0, R1)
+    i64 out = MUL R2, 100
+    out = ADD out, R3
+    RET out
+}
+
+fn main() {
+    println(calc(40, 7)) // 407
+}
+```
+
+`CALL` only emits a raw call instruction and does not automatically move arguments or save registers. The registers passed in and received out must match the `#naked` function's signature exactly (otherwise compilation fails). As shown above, a `#naked` function also supports declaring multiple return registers via `(i64 R2, i64 R3)`.
+
+If you want to call a `#naked` function directly from an ordinary `fn` using the target platform's ABI, use `#target` and write that platform's ABI registers in the signature (such as `arm64.X0` or `amd64.RDI`). When calling ordinary functions, keep writing `x = square(a)`; `CALL` only accepts registers and does not move variables.
+
+### Vector Instructions
+
+Earlier, `FADD` computed the sum of two floating-point numbers at a time. If two arrays each have 4 `f32` elements and you want to add corresponding elements together, you can use `f32x4` to process 4 numbers at once. Performing the same operation on multiple pieces of data with a single instruction is called SIMD.
+
+```nax
+asm add_four(ptr<[f32;4]> a, ptr<[f32;4]> b) {
+    f32x4 x = VLD [a]
+    f32x4 y = VLD [b]
+    z = VADD x, y
+    [a] = VST z
+    RET
+}
+
+fn main() {
+    [f32;4] a = [1.0, 2.0, 3.0, 4.0]
+    [f32;4] b = [10.0, 20.0, 30.0, 40.0]
+    add_four(&a, &b)
+    println(a[0], a[1], a[2], a[3]) // 11.000000 22.000000 33.000000 44.000000
+}
+```
+
+One `f32` takes 4 bytes, so `f32x4` takes 16 bytes in total. `VLD` reads 16 consecutive bytes from the starting address, and `VST` writes 16 bytes back at once. In the example above, the result of `VADD` still has 4 elements.
+
+| Syntax | Purpose |
+| --- | --- |
+| `f32x4 x = VLD [a]` | Read 4 `f32` values from memory pointed to by `a` |
+| `[a] = VST x` | Write the 4 elements of `x` sequentially to memory |
+| `z = VADD x, y` | Add corresponding elements |
+| `z = VSUB x, y` | Subtract corresponding elements (`x` minus `y`) |
+| `z = VMUL x, y` | Multiply corresponding elements; supports floats as well as 16- and 32-bit integers |
+| `z = VDIV x, y` | Divide corresponding elements; supports floats only |
+| `z = VAND x, y` | Bitwise AND of two vectors |
+| `z = VOR x, y` | Bitwise OR of two vectors |
+| `z = VXOR x, y` | Bitwise XOR of two vectors |
+
+Vector widths can be 128, 256, or 512 bits. For example, `f64x8` is 512 bits wide; when it does not fit in a single hardware register, the compiler splits it across multiple registers. Currently `arm64` and `amd64` support these vector instructions; `riscv64` does not yet.
+
+The example below doubles every element in the array 3 times in a row. Each `V0 = VADD V0, V0` adds the current vector to itself, and `VST` writes it back to the array.
+
+```nax
+asm scale(ptr<[f64;8]> p, i64 n):f64 {
+    ptr<[f64;8]> R0 = p // declare register type on first use
+    i64 S0 = n
+    BLE S0, 0, done
+loop:
+    f64x8 V0 = VLD [R0]
+    V0 = VADD V0, V0
+    [R0] = VST V0
+    S0 = SUB S0, 1
+    BGT S0, 0, loop
+done:
+    f64 F0 = LD [R0]
+    RET F0
+}
+
+fn main() {
+    [f64;8] v = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+    println(scale(&v, 3), v[7]) // 8.000000 64.000000
+}
+```
+
+The first element goes from 1 to 2, 4, 8, and the last element goes from 8 to 16, 32, 64. Checking whether `n <= 0` up front avoids running the loop when no doubling is needed.
+
+> `amd64` uses SSE instructions by default. Build with `--cpu x86-64-v3` or `--cpu x86-64-v4` to use AVX2 or AVX-512 instructions.
+
+### Custom Instructions with inst
+
+Multiplying two `u64` values requires up to 128 bits for the full product. `MUL` returns the low 64 bits; to get the high 64 bits, you can define your own `MULH` instruction.
+
+The parentheses hold the operands the instruction reads, the parentheses after the colon hold the registers it writes, and the body runs at compile time and returns the machine code of the instruction. An `inst` must specify its architecture with `#target` (or file-level `#!target`), can be exported to other modules with `pub`, and is called just like a built-in instruction. Below are the `arm64` and `amd64` implementations.
+
+```nax
+// compute the high 64 bits of a * b
+#target arm64
+inst MULH(reg a, reg b):(reg hi) -> {
+    // umulh hi, a, b
+    return 0x9bc07c00 | (b.id << 16) | (a.id << 5) | hi.id
+}
+
+#target amd64
+inst MULH(amd64.RAX a, reg b):(amd64.RDX hi, amd64.RAX _) -> {
+    // mul b: rdx:rax = rax * b
+    u8 rex = (0x48 | (b.id >> 3)) as u8
+    u8 modrm = (0xe0 | (b.id & 7)) as u8
+    return [rex, 0xf7, modrm]
+}
+
+asm mul_high(u64 a, u64 b):u64 {
+    u64 h = MULH a, b // v
+    // u64 h2 = @MULH(a, b) // x an inst can only be called like an instruction
+    RET h
+}
+
+fn main() {
+    println(mul_high(0xffffffffffffffff, 3), mul_high(0x10000000000, 0x10000000000)) // 2 65536
+}
+```
+
+When calling `MULH a, b`, the compiler selects the `inst` declaration matching the target architecture. The `arm64` implementation fills the register numbers into the instruction encoding, while the `amd64` implementation requires the first operand in `RAX`, placing the high 64 bits of the product in `RDX` and writing the low 64 bits to `RAX`. To use this example on another architecture, provide a `MULH` implementation for that architecture too.
+
+If an instruction has multiple output registers, list them after the colon, such as `:(reg lo, reg hi)`, and call it as `u64 lo, u64 hi = UMUL a, b`. Omit `:(...)` when there are no outputs, and write `()` when there are no inputs.
+
+#### Multi-Arm Matching
+
+When the same instruction needs to accept both registers and immediates, you can write multiple arms in `inst NAME { ... }`. The compiler matches the corresponding arm based on the operand types at the call site.
+
+```nax
+#target arm64
+inst ADDX {
+    (reg rn, reg rm):(reg rd) -> {
+        u32 sf = (rd.size == 8) ? 1 : 0
+        return (sf << 31) | 0x0b000000 | (rm.id << 16) | (rn.id << 5) | rd.id
+    }
+    (reg rn, imm n):(reg rd) -> {
+        @assert(n.val >= 0 && n.val < 4096, 'imm12 out of range')
+        u32 sf = (rd.size == 8) ? 1 : 0
+        return (sf << 31) | 0x11000000 | ((n.val as u32) << 10) | (rn.id << 5) | rd.id
+    }
+}
+
+#target amd64
+inst ADDX {
+    (reg64 rn, reg64 rm):(reg64 rd) -> {
+        u8 rex = (0x48 | ((rd.id >> 3) << 2) | ((rm.id >> 3) << 1) | (rn.id >> 3)) as u8
+        u8 modrm = (0x44 | ((rd.id & 7) << 3)) as u8
+        u8 sib = (((rm.id & 7) << 3) | (rn.id & 7)) as u8
+        return [rex, 0x8d, modrm, sib, 0x00]
+    }
+    (reg64 rn, imm n):(reg64 rd) -> {
+        @assert(n.val >= 0 && n.val < 4096, 'imm12 out of range')
+        u8 rex = (0x48 | ((rd.id >> 3) << 2) | (rn.id >> 3)) as u8
+        u8 modrm = (0x84 | ((rd.id & 7) << 3)) as u8
+        u8 sib = (0x20 | (rn.id & 7)) as u8
+        u32 v = n.val as u32
+        return [rex, 0x8d, modrm, sib, @bits(v, 7, 0) as u8, @bits(v, 15, 8) as u8, @bits(v, 23, 16) as u8, @bits(v, 31, 24) as u8]
+    }
+}
+
+asm addx(i64 a, i64 b):i64 {
+    i64 c = ADDX a, b
+    i64 d = ADDX c, 100
+    RET d
+}
+
+fn main() {
+    println(addx(20, 30)) // 150
+}
+```
+
+#### Operand Kinds and Properties
+
+| Operand Kind | Description | Available Properties |
+| --- | --- | --- |
+| `reg`, `reg32`, `reg64`, `freg`, `vreg` | Integer, floating-point, or vector register, or a specific hardware register (such as `amd64.RAX`) | `.id` (hardware number), `.size` (byte size), `.is_sp` (whether it is the stack pointer) |
+| `imm` | Immediate value | `.val` (signed `i64`), `.uval` (unsigned `u64`) |
+| `mem` | Memory address operand, such as `[a + 16]` or `[a + i * 8]` | `.base` (base register), `.disp` (displacement), `.has_index` (whether indexed), `.index`, `.scale` |
+| `label` | Branch target label | `.offset` (byte offset of target relative to the start of the current instruction) |
+
+Check `.has_index` before accessing `.index` or `.scale` on a `mem` operand. Below is a memory load instruction `LDX` implemented with `mem` (`arm64` example):
+
+```nax
+#target arm64
+inst LDX(mem m):(reg64 rd) -> {
+    if m.has_index {
+        @assert(m.scale == 8, 'scale must be 8')
+        return 0xf8607800 | (m.index.id << 16) | (m.base.id << 5) | rd.id
+    }
+    @assert(m.disp >= 0 && (m.disp & 7) == 0, 'disp must be a multiple of 8')
+    return 0xf9400000 | (((m.disp / 8) as u32) << 10) | (m.base.id << 5) | rd.id
+}
+
+#target arm64
+asm load(ptr<[u64;4]> a, u64 i):u64 {
+    u64 x = LDX [a + 16]
+    u64 y = LDX [a + i * 8]
+    r = ADD x, y
+    RET r
+}
+
+fn main() {
+    [u64;4] a = [10, 20, 30, 40]
+    println(load(&a, 1), load(&a, 3)) // 50 70
+}
+```
+
+A branch-if-nonzero instruction `BNZ` implemented with `label` (`arm64` and `amd64`):
+
+```nax
+#target arm64
+inst BNZ(reg r, label target) -> {
+    i64 off = target.offset
+    @assert((off & 3) == 0 && @fits_signed(off, 21), 'branch target out of range')
+    u32 imm19 = @bits(off as u32, 20, 2)
+    return 0xb5000000 | (imm19 << 5) | r.id
+}
+
+#target amd64
+inst BNZ(reg64 r, label target) -> {
+    // test r, r; jnz rel32 (offset is relative to the end of this instruction)
+    u8 rex = (0x48 | ((r.id >> 3) << 2) | (r.id >> 3)) as u8
+    u8 modrm = (0xc0 | ((r.id & 7) << 3) | (r.id & 7)) as u8
+    u32 rel = (target.offset - 9) as u32
+    return [rex, 0x85, modrm, 0x0f, 0x85, @bits(rel, 7, 0) as u8, @bits(rel, 15, 8) as u8, @bits(rel, 23, 16) as u8, @bits(rel, 31, 24) as u8]
+}
+
+asm sum_down(u64 n):u64 {
+    u64 acc = 0
+loop:
+    acc = ADD acc, n
+    n = SUB n, 1
+    BNZ n, loop
+    RET acc
+}
+
+fn main() {
+    println(sum_down(5)) // 15
+}
+```
+
+#### Return Values and Compile-Time Rules
+
+Machine code returned by `inst` is written to the target code section in little-endian order:
+
+- When returning an explicitly sized integer (`u8`, `u16`, `u32`, `u64`), it is written using that type's byte width; untyped integer literals cannot be returned.
+- When returning an array (such as `[u8]` or `[u32]`), elements are written sequentially at each element's width; untyped integer literals are written as single `u8` bytes (0 to 255).
+- Returning an empty array `[]` emits no bytes, which can be used when an architecture needs no instruction.
+
+The body executes at compile time and can use `@assert`, `@bits`, `@fits_signed`, `@fits_unsigned`, `@popcnt`, `@clz`, `@ctz`, `@rotr`, and `const fn`.
+
+> An output register may be allocated to the same physical register as an input register (for example, `R1 = MULH R1, R2`). If an `inst` expands into multiple machine instructions, you must ensure it does not overwrite an input register before reading all inputs, or choose a safe instruction sequence when register numbers are equal. Writing `_` as a name indicates that the register is overwritten without needing its result. An instruction with a `label` operand must return the same byte length before and after the offset is resolved. Inside an `inst` body, when calling `push` or assigning by index on a typed array such as `[u8]`, the element type must match the array (other integer types require an explicit `as u8`).
+
+### Macros in Assembly
+
+Macros can also be used inside `asm`, expanding into one or more instructions. Just like in regular code, macro calls in assembly must use `@`; instruction-style syntax without `@` is only for built-in instructions and custom `inst` instructions.
+
+```nax
+macro inc_twice(reg x) -> quote {
+    $x = ADD $x, 1
+    $x = ADD $x, 1
+}
+
+asm f(i64 a):i64 {
+    @inc_twice(a) // v macros must be called with @
+    // inc_twice a // x @ cannot be omitted
+    RET a
+}
+
+fn main() {
+    println(f(1)) // 3
+}
+```

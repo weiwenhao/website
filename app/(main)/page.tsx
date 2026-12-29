@@ -27,12 +27,7 @@ export default function Home() {
       {/* 02 benchmarks: the single high-contrast deep ink band */}
       <section className="bg-[#0E0E10] py-20 text-[#FAFAF8] lg:py-28">
         <div className="container mx-auto px-4 sm:px-6">
-          <SectionHead
-            index="02"
-            title="Benchmarks"
-            lead="Compared with Go, Rust, C and Node.js. Nax is marked in red, and every value axis starts at zero."
-            tone="ink"
-          />
+          <SectionHead index="02" title="Benchmarks" tone="ink" />
           <div className="mt-14">
             <Benchmarks />
           </div>

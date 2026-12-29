@@ -9,7 +9,7 @@ import { PLAYGROUND_TIMEOUT_MS, runPlayground, type PlaygroundMode } from "@/lib
 
 export type Mode = PlaygroundMode;
 
-const MODES: Mode[] = ["n", "x"];
+const MODES: Mode[] = ["x", "n"];
 
 // The tabs of each run mode, labeled with the example ids from examples.ts.
 // The five before the last tab are language features supported by both modes, and the last tab shows cross-mode interop.
@@ -17,7 +17,7 @@ const MODES: Mode[] = ["n", "x"];
 const SHARED = ["error", "nullable", "match", "generics", "interface"];
 const IDS: Record<Mode, string[]> = {
   n: ["http", "coroutine", "channel", "json", ...SHARED, "macro", "interop"],
-  x: ["arena", "asm", "inst", "macro", "heap", "vec", "libc", ...SHARED, "interop"],
+  x: ["asm", "inst", "macro", "arena", "heap", "vec", "libc", ...SHARED, "interop"],
 };
 
 const find = (mode: Mode, id: string) => EXAMPLES.find((e) => e.id === id && e.file.endsWith(`.${mode}`))!;

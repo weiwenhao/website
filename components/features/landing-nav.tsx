@@ -21,18 +21,13 @@ export function LandingNav() {
         <NavigationMenuItem>
           <NavigationMenuTrigger>Documents</NavigationMenuTrigger>
           <NavigationMenuContent>
-            <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px]">
-              {/* <ListItem
-                title="Get Started"
-                href="/docs/get-started"
-              >
-              </ListItem> */}
+            <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-[1fr_1fr_auto] lg:w-[600px]">
+              <ListItem title="X Syntax" href="/docs/x-syntax">
+                X Mode Syntax
+              </ListItem>
 
-              <ListItem
-                title="Syntax"
-                href="/docs/syntax"
-              >
-                Syntax Documentation
+              <ListItem title="N Syntax" href="/docs/syntax">
+                N Mode Syntax
               </ListItem>
 
               <ListItem

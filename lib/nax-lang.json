@@ -61,7 +61,11 @@
       "patterns": [
         {
           "name": "keyword.declaration.nax",
-          "match": "\\b(var|const|type|fn|import|pub|new|test|self|macro|quote|asm|inst)\\b"
+          "match": "\\b(var|const|type|fn|mod|import|pub|new|test|self|macro|quote|asm|inst)\\b"
+        },
+        {
+          "name": "entity.name.tag.nax",
+          "match": "#!?[a-zA-Z_][a-zA-Z0-9_]*"
         },
         {
           "name": "keyword.control.nax",

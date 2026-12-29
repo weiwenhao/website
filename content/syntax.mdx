@@ -1,4 +1,4 @@
-# Syntax Document
+# N Syntax
 
 ## Source Code Structure
 
@@ -13,8 +13,6 @@ fn main() { // fn is used for function declaration, main function serves as the 
 ```
 
 This program's functionality is to output `hello world` in the console.
-
-Besides `.n`, nax also supports X mode source files with the `.x` extension, introduced in the later X Mode chapter.
 
 > Only `fn`, `import`, `var`, `const`, `type`, `errdef`, `test` statements can be declared directly at the file top level and have global scope, which can be referenced by other modules once marked with `pub`. Other statements like `if`, `for`, `return` can only be declared within function scope.
 
@@ -337,21 +335,50 @@ fn sum(int a, int b):int {
 }
 ```
 
-### Anonymous Functions
+### Anonymous Functions and Closures
 
-Nax supports anonymous functions and performs closure processing on anonymous functions.
+Nax supports anonymous functions, which can capture variables from outer scopes to form closures.
 
 ```nax
 fn main() {
-	int c = 3
-	
-	var f = fn(int a, int b):int {
-	    return a + b + c
-	}
-	
-	var result = f(1, 2) // call anonymous function
+    int c = 3
+
+    var f = fn(int a, int b):int {
+        return a + b + c
+    }
+
+    var result = f(1, 2) // 6
+    println(result)
 }
 ```
+
+If a captured variable is mutated (assigned to, has its address taken, has a field or element modified, or has a method called on it), the outer scope and the closure share the same data through a shared cell. If the variable is read-only, it is copied by value directly into the closure without allocating a shared cell.
+
+Each closure has its own distinct concrete type, with its captured environment stored inline in the function value. When closures with different captured environments need to be stored in the same variable, array, map, or struct field, use `new T(f)` to place the closure on the heap with the unified type `ref<T>`.
+
+```nax
+type callback_t = fn():void
+
+fn main() {
+    string name = 'nax'
+    int count = 0
+
+    [ref<callback_t>] list = []
+    list.push(new callback_t(fn() {
+        println('hello', name)
+    }))
+    list.push(new callback_t(fn() {
+        count += 1
+    }))
+
+    for cb in list {
+        cb() // call directly, no dereference needed
+    }
+    println(count) // 1
+}
+```
+
+> `ref<fn(...)>` must be created with `new T(f)`—you cannot assign a function value directly to `ref<T>`. Call it as `cb()`, not `(*cb)()`. In addition, a closure that captures variables cannot be cast with `as anyptr`.
 
 ### Variadic Parameters
 
@@ -493,7 +520,7 @@ var str = `hello world`
 | map       | heap             | `{T:T}`            | `{int:string} m = {1:'a'}`           | Map can be iterated with for        |
 | set       | heap             | `{T}`              | `{int} s = {1, 2, 3}`                | Set                                 |
 | tup       | stack            | `(T)`              | `(int, bool) t = (1, true)`          | Tuple                               |
-| function  | heap             | `fn(T):T`          | `fn(int,int):int f = fn(a,b){...}`   | Function type                       |
+| function  | stack            | `fn(T):T`          | `fn(int,int):int f = fn(a,b){...}`   | Function type (captures stored inline; use `new T(f)` for a unified `ref<T>`) |
 | channel   | heap             | `chan<T>`          | `var c = chan<T>.new()`              | Communication channel               |
 | struct    | stack            | `struct {T field}` | `struct{}`                           | Struct                              |
 | array     | stack            | `[T;n]`            | `[int;3] a = [1,2,3]`                | Fixed length array                  |
@@ -564,7 +591,7 @@ int bar = foo as int // myint -> int
 myint baz = bar as myint // int -> myint
 ```
 
-Literals support implicit type conversion in most scenarios. If the specific type cannot be identified, it defaults to int or float type.
+Literals support implicit type conversion in most scenarios. If the specific type cannot be identified, it defaults to int or float type. In binary operations, a literal on the left-hand side also has its type inferred from the right-hand operand (such as `10 * k`). Integer literals exceeding `INT64_MAX` are only valid for `u64` (for example, `u64 mask = 0xffffffffffffffff` or `0xffffffffffffffff as u64`), and assigning them directly to the default `int` or casting a literal to a narrower type that cannot hold it (such as `256 as u8`) causes a compile error.
 
 ```nax
 f32 a = 1.1 // automatic inference conversion
@@ -1115,7 +1142,7 @@ type t2 = struct {
     [u8] list
 }
 
-var size = @sizeof(t2) // vec header size = 48byte
+var size = @sizeof(t2) // vec header size = 56byte
 ```
 
 Unlike C language, when using array as parameter in nax it's based on value passing.
@@ -2251,19 +2278,25 @@ fn main() {
 Nax has some necessary built-in macro functions, a custom macro cannot use these names
 
 ```nax
-var size = @sizeof(i8) // sizeof reads type stack memory usage
+type pair_t = struct {
+    i32 a
+    i64 b
+}
+
+var size = @sizeof(pair_t) // read stack memory size of a type in bytes, 16
+var off = @offsetof(pair_t, b) // read byte offset of a struct field, 8
 
 type double = f64
-var hash = @reflect_hash(double) // read type hash value.
+var hash = @reflect_hash(double) // read type hash value
 
-@async(delay_sum(1, 2), 0) //  create coroutine
+@async(delay_sum(1, 2), 0) // create coroutine
 
 var a = @default(T) // initialize default value, can be used for default value assignment in generics
 ```
 
 ## Function Tags
 
-Function tags are a special function declaration syntax used to add metadata to functions or modify function behavior. Tags start with `#` symbol and must be placed before function declaration.
+Function tags are a special syntax used to add metadata to a function or declaration or modify its behavior. Tags start with `#` and are placed before the declaration.
 
 ### \#linkid
 
@@ -2301,9 +2334,37 @@ fn max<T>(T a, T b):T {
 }
 ```
 
+### \#inline
+
+The compiler automatically inlines small functions. You can explicitly control inlining for a specific function with `#inline always` or `#inline never`:
+
+```nax
+#inline always
+fn clamp(int v, int lo, int hi):int {
+    if v < lo {
+        return lo
+    }
+    if v > hi {
+        return hi
+    }
+    return v
+}
+
+#inline never
+fn slow_path(int code):int {
+    return code * 2
+}
+```
+
+`#inline` can only be used on `fn` and may be declared at most once per function. If a function marked `#inline always` cannot be inlined (such as a recursive function), compilation fails with an error.
+
+### \#target
+
+`#target` conditionally compiles a single declaration by target platform or architecture (supported on `fn`, `type`, `const`, `var`, `errdef`, `test`, `macro`, `const fn`, and top-level macro calls; not allowed on `import` or `mod`). For file-level control, use `#!target` on the first line of the file—see "Cross-platform Support" below for details.
+
 ## Modules
 
-Modules are the basic unit for organizing code in nax. Each `.n` or `.x` file is an independent module.
+Modules are the basic unit for organizing code in nax. Each `.n` file is an independent module.
 
 ### main Module
 
@@ -2431,9 +2492,9 @@ $HOME/.nax/package
     │   ├── os.n
     │   └── package.toml
     └── local@v1.0.0
-        ├── local.linux_amd64.n
-        ├── local.linux.n
         ├── local.n
+        ├── unix.n
+        ├── windows.n
         └── package.toml
 
 ```
@@ -2484,21 +2545,71 @@ fn main() {
 }
 ```
 
-> A directory module needs an entry file with the same name as the directory, for example utils/utils.n. Files in the project root directory declare mod myproject, i.e. the name in package.toml. A file without a mod declaration is still an independent file module.
+> A directory module needs an entry file with the same name as the directory, for example utils/utils.n. Files in the project root directory declare mod myproject, i.e. the name in package.toml. A file without a mod declaration is still an independent file module. If a file starts with `#!target`, `mod` comes immediately after `#!target`.
 
 ### Cross-platform Support
 
-Can distinguish application platform through file names, for example when using `import syscall`, modules will be searched and imported in the following order:
+Nax uses the file-level directive `#!target` and the declaration-level tag `#target` to select code for a target platform or architecture, instead of filename suffixes like `.linux.n` or `.darwin_arm64.n`.
 
-1. `syscall.{os}_{arch}.n`
-2. `syscall.{os}.n`
-3. `syscall.n`
+**File-level `#!target`**
 
-Currently supported platforms:
-- os: linux、darwin、windows
-- arch: amd64、arm64、riscv64
+`#!target` must be the first statement in a file (before `mod`) and controls whether the entire file is included when building for the current target. In a directory module, files can be split by platform:
 
-Use the `--target` flag for cross compilation, for example `nax build --target windows_amd64 main.n`. Supported targets are linux_amd64, linux_arm64, linux_riscv64, darwin_amd64, darwin_arm64, windows_amd64.
+```nax
+// plat/plat.n
+mod plat
+
+pub fn shared():string {
+    return 'shared'
+}
+
+// plat/unix.n
+#!target linux, darwin
+mod plat
+
+pub fn os_name():string {
+    return 'unix'
+}
+
+// plat/windows.n
+#!target windows
+mod plat
+
+pub fn os_name():string {
+    return 'windows'
+}
+```
+
+**Declaration-level `#target`**
+
+Within a single file, `#target` can also provide separate declarations for different platforms:
+
+```nax
+#target linux, darwin
+const SEP = '/'
+
+#target windows
+const SEP = '\\'
+
+#target arm64
+fn arch_name():string {
+    return 'arm64'
+}
+
+#target amd64, riscv64
+fn arch_name():string {
+    return 'other'
+}
+```
+
+`#target` can be used on `fn`, `type`, `const`, `var`, `errdef`, `test`, `macro`, `const fn`, and top-level macro calls, and cannot be used on `import` or `mod`. Multiple targets are separated by commas, matching if any of them applies. Only positive target lists are supported—`!` negation and multiple `#target` tags on the same declaration are not allowed.
+
+Currently supported target names:
+- os: `linux`, `darwin`, `windows`
+- arch: `amd64`, `arm64`, `riscv64`
+- combined: `linux_amd64`, `linux_arm64`, `linux_riscv64`, `darwin_amd64`, `darwin_arm64`, `windows_amd64`
+
+Use the `--target` flag for cross-compilation, for example `nax build --target windows_amd64 main.n`.
 
 ### Conflict Resolution
 
@@ -2572,7 +2683,9 @@ Besides nax's built-in libc/libuv libraries, we can also reference other static 
 
 Not only C language, as long as programming languages can generate static libraries, nax can conveniently interact with them. But on linux nax is based on musl libc for static compilation, so static libraries also need to be compiled purely static based on musl libc. Recommend using musl-gcc component to compile static libraries.
 
-Nax uses its built-in ELF/Mach-O/COFF linkers by default, but it can also customize linker and link parameters, so static libraries can also be referenced through link parameters, such as:
+Nax uses its built-in ELF/Mach-O/COFF linkers by default. On ELF and Mach-O platforms, the built-in linker enables dead-code stripping (`--gc-sections` / `-dead_strip`) by default to automatically remove code and data unreachable from the entry point. Pass `--no-gc-sections` to disable it, and on macOS use `-u _name` to retain C library functions that are only looked up via `dlsym`. You can also pass `--ldflags "-s -no_exported_symbols"` to strip the symbol table and macOS export trie for smaller binaries (without affecting panic stack traces).
+
+You can also specify an external linker and link flags to reference static libraries, such as:
 
 ```sh
 nax build --ld '/usr/bin/ld' --ldflags '-nostdlib -static -lm -luv' main.n
@@ -2674,319 +2787,20 @@ anyptr c_ptr = time_info as anyptr
 ### Notes
 
 - C language is memory unsafe, so need to pay special attention to memory-related issues. Using ptr and anyptr can easily bypass nax programming language's safety checks
-- Nax programming language is based on cooperative scheduling, when calling blocking C functions like sleep, read, write etc., will cause nax scheduler to block. Scheduler blocking will prevent other coroutines from running and unable to perform GC processing.
-
-## X Mode
-
-nax has two run modes, distinguished by the file suffix. .n files include a GC and the whole runtime runs in coroutine scheduling, which suits most application scenarios. .x files use no GC and no coroutines, and manage memory allocation by hand, which suits high-performance scenarios. This mode is called X mode.
-
-```nax
-// main.x
-fn main() {
-    println('hello world')
-}
-```
-
-Memory in X mode is requested and released by hand through allocators. The allocator module provides the heap and arena allocators
-
-```nax
-import allocator as ac
-import allocator.arena
-
-type foo_t = struct{
-    int a
-    float c
-}
-
-fn main() {
-    ptr<foo_t> f = ac.new(foo_t{a: 1, c: 1.1}) // heap allocates memory through malloc
-    println(f.a, f.c)
-    ac.free(f) // release by hand
-
-    var ar = arena.init(4096) // arena requests one block of memory at once and allocates from it
-    defer ar.deinit() // release everything together
-
-    ptr<foo_t> f2 = ar.new(foo_t{a: 2, c: 2.2})
-    println(f2.a, f2.c)
-}
-```
-
-> Memory from an allocator is outside the GC heap and is not scanned by the GC, so in .n do not store values managed by the GC, such as string and vec, in it.
-
-vec and string are created through alloc and need to be released with deinit after use
-
-```nax
-import allocator as ac
-
-fn main() {
-    var list = vec<int>.alloc(&ac.heap, 0, 3) // the default value is 0, the length is 3
-    defer list.deinit()
-    list[0] = 12
-    list.push(100) // grows through the allocator when the capacity is not enough
-    println(list.len(), list[0], list[3])
-
-    string lit = 'hello'
-    var s = string.alloc(&ac.heap, lit.ref(), lit.len()) // copy the string
-    defer s.deinit()
-    println(s, s.len())
-}
-```
-
-.n calls .x through a plain function call
-
-```nax
-// calc.x
-pub fn square(int n):int {
-    return n * n
-}
-
-// main.n
-import 'calc.x'
-
-fn main() {
-    println(calc.square(12)) // 144
-}
-```
-
-.x can only call .n by starting a coroutine with go, and gets the result through the returned future
-
-```nax
-// util.n
-pub fn sum(int n):int {
-    int total = 0
-    for int i = 1; i <= n; i += 1 {
-        total += i
-    }
-    return total
-}
-
-// main.x
-import 'util.n'
-
-fn main() {
-    var n = util.sum(100) // x .x cannot call a function in .n directly
-
-    var fu = go util.sum(100) // v
-    var total = fu.await() catch e {
-        -1
-    }
-    fu.deinit() // the future returned by go in .x is outside the GC heap, release it by hand after use
-    println(total) // 5050
-}
-```
-
-The parameters and the return value of go cannot contain types managed by the GC, and go cannot start a function in .x
-
-```nax
-// util.n
-pub fn size(string s):int {
-    return s.len()
-}
-
-pub fn add(int a, int b):int {
-    return a + b
-}
-
-// main.x
-import 'util.n'
-
-fn work() {
-}
-
-fn main() {
-    var fu = go util.add(1, 2) // v
-    var fu2 = go util.size('nax') // x the parameters and return value cannot be types managed by the GC, such as string, vec and map
-    var fu3 = go work() // x go can only start a function in .n
-}
-```
-
-Unsupported syntax is rejected at compile time
-
-```nax
-fn work() {
-}
-
-fn main() {
-    [int] list = [1, 2, 3] // x vec literals are not supported, create it with vec<int>.alloc
-    var ch = chan<int>.new() // x chan is not supported
-    var f = work // x a function cannot be used as a value
-    int a = 1
-    var f2 = fn() { // x a closure that captures variables is not supported
-        println(a)
-    }
-}
-```
-
-> libc and allocator can be used directly in .x, the other standard library modules are .n files.
-
-> new, string concatenation and map cannot be used in .x for now, they compile but crash at runtime.
-
-## Portable Assembly
-
-An .x file can declare assembly functions with asm. Each line of the body is one instruction, the destination it writes is on the left of =, and the operands it reads are on the right. The same code builds for arm64, amd64 and riscv64
-
-```nax
-asm dot(ptr<[f64;4]> a, ptr<[f64;4]> b, u64 n):f64 {
-    f64 acc = 0.0
-    u64 i = 0
-loop:
-    BUGE i, n, done // jump to done when i >= n
-    f64 x = LD [a + i * 8] // read memory
-    f64 y = LD [b + i * 8]
-    p = FMUL x, y // the type of p is inferred from x and y as f64
-    acc = FADD acc, p
-    i = ADD i, 1
-    JMP loop
-done:
-    RET acc
-}
-
-fn main() {
-    [f64;4] a = [1.0, 2.0, 3.0, 4.0]
-    [f64;4] b = [5.0, 6.0, 7.0, 8.0]
-    println(dot(&a, &b, 4)) // 70.000000
-}
-```
-
-Variables get their registers from the register allocator. Memory is reached only through LD, ST and LEA, an address is written as `[base + index * scale + disp]`
-
-```nax
-asm swap_first(ptr<[i64;2]> p) {
-    i64 a = LD [p]
-    i64 b = LD [p + 8]
-    [p] = ST b // write memory, the address is on the left of = as well
-    [p + 8] = ST a
-    RET
-}
-```
-
-Supported instructions
-
-| Kind                 | Instructions                                                            |
-| -------------------- | ----------------------------------------------------------------------- |
-| Data                 | MOV, LD, ST, LEA                                                        |
-| Integer arithmetic   | ADD, SUB, MUL, SDIV, UDIV, SREM, UREM, NEG                              |
-| Float arithmetic     | FADD, FSUB, FMUL, FDIV, FNEG                                            |
-| Bitwise              | AND, OR, XOR, NOT, SHL, SHR, SAR                                        |
-| Conversion           | SEXT, UEXT, TRUNC, FEXT, FTRUNC, FTOSI, FTOUI, SITOF, UITOF, BITCAST    |
-| Compare and set      | SEQ, SNE, SLT, SLE, SGT, SGE, ULT, ULE, UGT, UGE, floats with an F prefix such as FSLT |
-| Jump                 | JMP, BEQ, BNE, BLT, BLE, BGT, BGE, BULT, BULE, BUGT, BUGE, floats with an F prefix such as FBLT |
-| Vector               | VLD, VST, VADD, VSUB, VMUL, VDIV, VAND, VOR, VXOR                       |
-| Other                | CALL, RET, NOP                                                          |
-
-> Each line holds one instruction, nesting such as `acc = FADD acc, (FMUL x, y)` is not supported.
-
-Registers can be used by their names. R0..R11 and S0..S11 hold integers, and the S registers keep their values across function calls. F0..F11 hold floats, V0..V11 hold vectors, SP and FP are the stack pointer and the frame pointer. When the current arch has fewer registers, the rest are treated as variables.
-
-A vector type is an element type and an element count, such as f32x4 or f64x8, 128, 256 or 512 bits wide. A vector wider than a hardware register is split across several registers
-
-```nax
-asm scale(ptr<[f64;8]> p, i64 n):f64 {
-    ptr<[f64;8]> R0 = p // a register gets its type where it is first used
-    i64 S0 = n
-loop:
-    f64x8 V0 = VLD [R0]
-    V0 = VADD V0, V0
-    [R0] = VST V0
-    S0 = SUB S0, 1
-    BGT S0, 0, loop
-    f64 F0 = LD [R0]
-    RET F0
-}
-
-fn main() {
-    [f64;8] v = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
-    println(scale(&v, 3), v[7]) // 8.000000 64.000000
-}
-```
-
-> amd64 uses SSE instructions by default, build with `--cpu x86-64-v3` or `--cpu x86-64-v4` to use AVX2 or AVX-512 instructions.
-
-asm can call functions directly, the arguments and the result follow the calling convention
-
-```nax
-fn square(i64 x):i64 {
-    return x * x
-}
-
-asm sum_squares(i64 a, i64 b):i64 {
-    i64 x = square(a)
-    i64 y = square(b)
-    r = ADD x, y
-    RET r
-}
-
-fn main() {
-    println(sum_squares(3, 4)) // 25
-}
-```
-
-An asm function with the #naked tag has no stack frame, and a parameter name is the register the parameter is in. It suits small functions that call no other function
-
-```nax
-#naked
-asm add2(i64 a, i64 b):i64 {
-    a = ADD a, b
-    RET a // put a in the return register and return
-}
-```
-
-### inst
-
-An instruction asm does not provide can be declared with inst. The parentheses hold the operands the instruction reads, the parentheses after the colon hold the registers it writes, and the body runs at compile time and returns the machine code of the instruction. An inst must name its arch with #target, and it is called like a built-in instruction
-
-```nax
-// the high 64 bits of a * b
-#target arm64
-inst MULH(reg a, reg b):(reg hi) -> {
-    // umulh hi, a, b
-    return 0x9bc07c00 | (b.id << 16) | (a.id << 5) | hi.id
-}
-
-#target amd64
-inst MULH(amd64.RAX a, reg b):(amd64.RDX hi, amd64.RAX _) -> {
-    // mul b: rdx:rax = rax * b
-    u8 rex = (0x48 | (b.id >> 3)) as u8
-    u8 modrm = (0xe0 | (b.id & 7)) as u8
-    return [rex, 0xf7, modrm]
-}
-
-asm mul_high(u64 a, u64 b):u64 {
-    u64 h = MULH a, b // v
-    u64 h2 = @MULH(a, b) // x an inst is only called like an instruction
-    RET h
-}
-
-fn main() {
-    println(mul_high(0xffffffffffffffff, 3), mul_high(0x10000000000, 0x10000000000)) // 2 65536
-}
-```
-
-The operand kinds are reg, reg32, reg64, freg, vreg, imm, mem and label, or a specific register such as amd64.RAX. The body reads the number of a register with `.id`, its size in bytes with `.size`, and the value of an immediate with `.val`.
-
-> A register the instruction writes never shares a register it reads, except when both are the same specific register, such as amd64.RAX in MULH. The name _ says the register is written but its result is not needed.
-
-Macros can be used in asm too, they expand into instructions, and they can also be written like an instruction
-
-```nax
-macro inc_twice(reg x) -> quote {
-    $x = ADD $x, 1
-    $x = ADD $x, 1
-}
-
-asm f(i64 a):i64 {
-    inc_twice a // the same as @inc_twice(a)
-    RET a
-}
-
-fn main() {
-    println(f(1)) // 3
-}
-```
+- Nax programming language is based on cooperative scheduling, when calling blocking C functions like sleep, read, write etc., will cause nax scheduler to block. Scheduler blocking will prevent other coroutines from running and unable to perform GC processing
+- Callbacks passed to C must be defined in an `.x` file (and cannot capture outer variables). Calling `.n` functions directly from C is not supported because they depend on the coroutine and GC runtime
 
 ## Formatting
 
-Nax fmt tool has not been developed yet, so need some simple writing conventions.
+Nax includes the built-in `nax fmt` formatter to format source files or check formatting directly:
+
+```sh
+nax fmt -w main.n        # format file in place
+nax fmt --check src/     # check whether files in the directory are formatted
+nax fmt --diff main.n    # view formatting diff
+```
+
+Common style conventions:
 
 ```nax
 var bar = '' // stmt ending does not need to carry ; 
@@ -3068,14 +2882,13 @@ Declaration keywords:
 - const - constant definition
 - type - type definition
 - fn - function definition
+- mod - directory module declaration
 - import - import module
 - pub - make a declaration visible to other modules
 - errdef - error definition
 - test - test declaration
 - new - create instance
 - macro - macro definition
-- asm - assembly function definition
-- inst - instruction definition
 
 Control flow keywords:
 - if, else, else if

@@ -1,7 +1,7 @@
 // The words of the nax language that syntax highlighting cares about, shared by the Prism grammar of the landing page
 // and the CodeMirror grammar of the playground.
 export const KEYWORDS = [
-  "fn", "var", "const", "type", "import", "pub", "return", "if", "else", "for", "in", "break", "continue", "match",
+  "fn", "var", "const", "type", "mod", "import", "pub", "return", "if", "else", "for", "in", "break", "continue", "match",
   "select", "catch", "throw", "errdef", "defer", "go", "as", "is", "new", "struct", "interface", "enum", "union",
   "test", "true", "false", "null", "self", "macro", "quote", "asm", "inst",
 ];

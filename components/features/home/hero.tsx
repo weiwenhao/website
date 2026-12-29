@@ -25,7 +25,7 @@ const THEME = {
 
 // The mode is chosen with the two file tabs of the code window, and the whole hero follows it.
 export function Hero() {
-  const [mode, setMode] = useState<Mode>("n");
+  const [mode, setMode] = useState<Mode>("x");
   const t = THEME[mode];
   // The title is Nax: the N is the .n mode and the x is the .x mode. The letter of the chosen mode is red, the rest follows the theme.
   const letter = (m: Mode) => `transition-colors duration-500 ${mode === m ? "text-nax-red" : t.strong}`;
