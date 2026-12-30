@@ -498,6 +498,17 @@ inst ROR {
     }
 }
 
+#target arm64
+inst ROR {
+    (reg64 x, imm n):(reg64 r) -> {
+        u32 s = (n.val as u32) & 63
+        return 0x93c00000 | (x.id << 16) | (s << 10) | (x.id << 5) | r.id
+    }
+    (reg64 x, reg64 n):(reg64 r) -> {
+        return 0x9ac02c00 | (n.id << 16) | (x.id << 5) | r.id
+    }
+}
+
 asm rotate(u64 x, u64 n):u64 {
     a = ROR x, n // the count in a register
     b = ROR a, 8 // the count as an immediate
