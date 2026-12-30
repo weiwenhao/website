@@ -28,44 +28,33 @@ Nax includes a suite of test cases and standard library modules to verify core f
 
 ## Installation
 
-1️⃣ Download the binary package suitable for your system from [https://github.com/naxlang/nax/releases](https://github.com/naxlang/nax/releases) and extract it.
-
-2️⃣ Move the nax folder to the `/usr/local` directory. If you need to install nax in another directory, please manually set the NAX_ROOT environment variable to point to the nax directory.
+On macOS and Linux, run:
 
 ```sh
-/usr/local/nax/
+curl -fsSL https://naxlang.org/install | bash
+```
+
+This installs nax to `~/.nax` and adds `~/.nax/bin` to your PATH. Restart your terminal, then run `nax -v` to check the version and `nax -h` for help:
+
+```sh
+> nax -v
+nax vx.x.x - release build 1970-01-01
+```
+
+Run `nax update` to update to the latest release.
+
+### Manual installation
+
+Download the package for your system from [https://github.com/naxlang/nax/releases](https://github.com/naxlang/nax/releases), extract it, and add its `bin` directory to your PATH. The nax folder can be in any directory:
+
+```sh
+nax/
 ├── LICENSE-APACHE
 ├── LICENSE-MIT
 ├── VERSION
 ├── bin
 ├── lib
 └── std
-```
-
-3️⃣ Add the `/usr/local/nax/bin` directory to your system environment variables, for example `cat ~/.zshrc`
-
-```sh
-...
-export PATH="/usr/local/nax/bin:$PATH"
-...
-```
-
-4️⃣ Run the command `nax --version` to check the current version
-
-```sh
-> nax --version
-nax vx.x.x - release build 1970-01-01
-```
-
-5️⃣ Run the command `nax -h` to view help
-
-```sh
-> nax -h
-Nax Programming Language Compiler vx.x.x
-
-Usage:
-  nax [command] [flags] [arguments]
-...
 ```
 
 ## Hello World
@@ -126,10 +115,10 @@ More syntax examples https://github.com/naxlang/nax/tree/master/tests/features/c
 
 ## Editor Support
 
-The LSP server `nls` is already installed with the nax installation package in the /usr/local/nax/bin directory.
+The LSP server `nls` is already installed with the nax installation package in the ~/.nax/bin directory.
 
 ```sh
-ls -lh /usr/local/nax/bin
+ls -lh ~/.nax/bin
 total 44696
 -rwxr-xr-x@ 1 root  wheel   764K Feb 24 13:18 nax
 -rwxr-xr-x@ 1 root  wheel   6.1M Feb 24 13:20 nls
