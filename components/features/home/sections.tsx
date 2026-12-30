@@ -351,7 +351,7 @@ const PROJECTS = [
     href: "https://github.com/weiwenhao/cpui-x",
   },
   {
-    name: "nacoo",
+    name: "Nacoo",
     text: "macOS launcher built on cpui-x, only 4 MB binary",
     href: "https://github.com/weiwenhao/nacoo",
   },

@@ -27,8 +27,8 @@ const GROUPS: ModeGroup[] = [
         unit: "MB",
         better: "lower is better",
         rows: [
-          { name: "Nax", value: 3.6, label: "~3.6 MB" },
-          { name: "Rust", value: 4.8, label: "~4.8 MB" },
+          { name: "Nax", value: 3.7, label: "~3.7 MB" },
+          { name: "Rust", value: 4.9, label: "~4.9 MB" },
           { name: "Swift", value: 20.7, label: "~20.7 MB" },
         ],
       },
@@ -38,9 +38,9 @@ const GROUPS: ModeGroup[] = [
         unit: "MB",
         better: "lower is better",
         rows: [
-          { name: "Nax", value: 17.1, label: "~17.1 MB" },
-          { name: "Rust", value: 17.4, label: "~17.4 MB" },
-          { name: "Swift", value: 56.3, label: "~56.3 MB" },
+          { name: "Nax", value: 11.8, label: "~11.8 MB" },
+          { name: "Rust", value: 16.8, label: "~16.8 MB" },
+          { name: "Swift", value: 57.1, label: "~57.1 MB" },
         ],
       },
       {
@@ -49,8 +49,8 @@ const GROUPS: ModeGroup[] = [
         unit: "seconds",
         better: "lower is better",
         rows: [
-          { name: "Nax", value: 2.0, label: "~2.0 s" },
-          { name: "Rust", value: 66.4, label: "~66.4 s" },
+          { name: "Nax", value: 1.1, label: "~1.1 s" },
+          { name: "Rust", value: 50.1, label: "~50.1 s" },
           { name: "Swift", value: 205.6, label: "~205.6 s" },
         ],
       },
@@ -60,9 +60,9 @@ const GROUPS: ModeGroup[] = [
         unit: "milliseconds",
         better: "lower is better",
         rows: [
-          { name: "Nax", value: 119, label: "~119 ms" },
-          { name: "Rust", value: 122, label: "~122 ms" },
-          { name: "Swift", value: 360, label: "~360 ms" },
+          { name: "Nax", value: 121, label: "~121 ms" },
+          { name: "Rust", value: 125, label: "~125 ms" },
+          { name: "Swift", value: 359, label: "~359 ms" },
         ],
       },
       {
@@ -228,7 +228,7 @@ export function Benchmarks() {
           rel="noopener noreferrer"
           className="text-[#FAFAF8]/80 underline underline-offset-4 transition-colors hover:text-nax-red"
         >
-          nacoo
+          Nacoo
         </a>
         ,{" "}
         <a
