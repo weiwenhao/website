@@ -23,11 +23,13 @@ const MAIN_LINKS = [
 ];
 
 const PROJECT_LINKS = [
-  { title: 'Dbdriver', desc: 'mysql/postgresql/redis driver', href: 'https://github.com/weiwenhao/dbdriver' },
+  { title: 'Nacoo', desc: 'Native macOS launcher built on CPUI-X', href: 'https://github.com/weiwenhao/nacoo' },
+  { title: 'CPUI-X', desc: 'Cross-platform native desktop UI library rendered on CPU', href: 'https://github.com/weiwenhao/cpui-x' },
+  { title: 'NaxUI', desc: 'Native GPU-rendered declarative UI framework', href: 'https://github.com/wzzc-dev/naxui' },
+  { title: 'Dbdriver', desc: 'MySQL, PostgreSQL, and Redis database driver', href: 'https://github.com/weiwenhao/dbdriver' },
   { title: 'API Framework', desc: 'RESTful API example & framework', href: 'https://github.com/weiwenhao/emoji-api' },
-  { title: 'Parker', desc: 'Lightweight packaging tool', href: 'https://github.com/weiwenhao/parker' },
-  { title: 'Llama.n', desc: 'Llama2 implementation in Nax', href: 'https://github.com/weiwenhao/llama.n' },
-  { title: 'Tetris Game', desc: 'Tetris game based on raylib', href: 'https://github.com/weiwenhao/tetris' },
+  { title: 'Llama.n', desc: 'Llama 2 model inference implementation', href: 'https://github.com/weiwenhao/llama.n' },
+  { title: 'Tetris Game', desc: 'Tetris game, macOS only', href: 'https://github.com/weiwenhao/tetris' },
   { title: 'Playground Server', desc: 'Playground server API', href: 'https://github.com/weiwenhao/playground' },
 ];
 

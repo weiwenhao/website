@@ -65,12 +65,36 @@ export function LandingNav() {
           <NavigationMenuContent>
             <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px]">
               <ListItem
+                title="Nacoo"
+                href="https://github.com/weiwenhao/nacoo"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Native macOS launcher built on CPUI-X, 3.7 MB binary
+              </ListItem>
+              <ListItem
+                title="CPUI-X"
+                href="https://github.com/weiwenhao/cpui-x"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Cross-platform native desktop UI library rendered on CPU, 20,200 FPS average
+              </ListItem>
+              <ListItem
+                title="NaxUI"
+                href="https://github.com/wzzc-dev/naxui"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Native GPU-rendered declarative UI framework for desktop and Web
+              </ListItem>
+              <ListItem
                 title="Dbdriver"
                 href="https://github.com/weiwenhao/dbdriver"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                mysql/postgresql/redis driver
+                MySQL, PostgreSQL, and Redis database driver
               </ListItem>
               <ListItem
                 title="API Framework"
@@ -78,15 +102,7 @@ export function LandingNav() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Although this is a RESTful api example, it can be used as a api framework.
-              </ListItem>
-              <ListItem
-                title="Parker"
-                href="https://github.com/weiwenhao/parker"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Lightweight packaging tool
+                RESTful API example, also usable as an API framework
               </ListItem>
               <ListItem
                 title="Llama.n"
@@ -94,7 +110,7 @@ export function LandingNav() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Llama2 implementation in Nax language
+                Llama 2 model inference implementation
               </ListItem>
               <ListItem
                 title="Tetris Game"
@@ -102,7 +118,7 @@ export function LandingNav() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Tetris game based on raylib, macOS only
+                Tetris game, macOS only
               </ListItem>
               <ListItem
                 title="Playground Server"

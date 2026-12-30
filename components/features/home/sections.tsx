@@ -189,7 +189,7 @@ const ASM_ROWS = [
 ];
 
 const TYPE_TOKENS = ["generics", "enum", "tagged union", "interface", "nullable(?)", "errable(!)"];
-const TOOL_TOKENS = ["npkg", "lsp", "nax fmt", "test"];
+const TOOL_TOKENS = ["npkg", "test"];
 
 export function Features() {
   return (
@@ -255,8 +255,8 @@ export function Features() {
       <div className="flex flex-col border-t-2 border-[#0E0E10] bg-[#FAFAF8] p-8 sm:p-9 lg:col-span-6">
         <h3 className="text-[22px] font-medium tracking-[-0.015em] text-[#0E0E10]">Type System and Tooling</h3>
         <p className="mt-3 text-pretty text-[15.5px] leading-[1.8] text-[#525252]">
-          A complete type system with generics, enum, tagged union, interface, nullable(?) and errable(!). The npkg
-          package manager, editor LSP support, nax fmt, and tests written directly in source files
+          A complete type system with generics, enum, tagged union, interface, nullable(?) and errable(!). Built-in npkg
+          package manager, with test as a first-class citizen written directly in source files
         </p>
         <div className="mt-auto space-y-4 pt-8">
           <div className="flex flex-wrap gap-1.5">
@@ -346,28 +346,27 @@ export function UseCases() {
 
 const PROJECTS = [
   {
-    name: "cpui-x",
-    text: "Lightweight native desktop UI library rendered purely on CPU",
-    href: "https://github.com/weiwenhao/cpui-x",
-  },
-  {
     name: "Nacoo",
-    text: "macOS launcher built on cpui-x, only 4 MB binary",
+    text: "Native macOS launcher built on CPUI-X, 3.7 MB binary, 11.8 MB runtime memory, 1.1 s build",
     href: "https://github.com/weiwenhao/nacoo",
   },
   {
-    name: "naxui",
+    name: "CPUI-X",
+    text: "Cross-platform native desktop UI library rendered on CPU, 20,200 FPS average across 46 screens",
+    href: "https://github.com/weiwenhao/cpui-x",
+  },
+  {
+    name: "NaxUI",
     text: "Native GPU-rendered declarative UI framework for desktop and Web",
     href: "https://github.com/wzzc-dev/naxui",
   },
-  { name: "Dbdriver", text: "mysql/postgresql/redis driver", href: "https://github.com/weiwenhao/dbdriver" },
+  { name: "Dbdriver", text: "MySQL, PostgreSQL, and Redis database driver", href: "https://github.com/weiwenhao/dbdriver" },
   {
     name: "API Framework",
     text: "RESTful API example, also usable as an API framework",
     href: "https://github.com/weiwenhao/emoji-api",
   },
-  { name: "Parker", text: "Lightweight packaging tool", href: "https://github.com/weiwenhao/parker" },
-  { name: "Llama.n", text: "Llama2 implementation in the Nax language", href: "https://github.com/weiwenhao/llama.n" },
+  { name: "Llama.n", text: "Llama 2 model inference implementation", href: "https://github.com/weiwenhao/llama.n" },
   { name: "Tetris Game", text: "Tetris game, macOS only", href: "https://github.com/weiwenhao/tetris" },
   {
     name: "Playground Server",

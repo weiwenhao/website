@@ -7,7 +7,8 @@ import { ibmPlexMono, outfit } from "@/lib/fonts";
 
 export const metadata: Metadata = {
   title: "Nax Programming Language",
-  description: "A modern programming language designed for elegant, efficient, and reliable software development",
+  description:
+    "A progressive general-purpose programming language, from GC to portable assembly, from application development to systems programming, for building high-performance, cross-platform software in a concise and elegant way.",
 };
 
 export default function RootLayout({

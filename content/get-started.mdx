@@ -16,7 +16,7 @@
 - High-performance runtime and compiler implemented in pure C
 - Built-in data structures `vec`/`string`/`map`/`set`/`tup` and common standard library modules
 - Function calls follow the system ABI, with built-in `libc` for zero-overhead calls to C standard library functions
-- Built-in testing (`nax test`), code formatting (`nax fmt`), centralized package management (`npkg`), and editor LSP support (`nls`)
+- Built-in testing (`nax test`) and package management (`npkg`)
 
 ## Overview
 
@@ -93,39 +93,20 @@ Common subcommands
 
 ```sh
 > nax test main.n              # run test blocks in source files
-> nax fmt -w main.n            # format source files
-> nax self-update --check      # check for updates
+> nax update                   # update to the latest release
 ```
 
 ## Project Examples
 
-mysql/postgresql/redis drivers https://github.com/weiwenhao/dbdriver
-
-sqlite driver https://github.com/weiwenhao/nature-sqlite
-
-RESTful API example https://github.com/weiwenhao/emoji-api
-
-Lightweight container packaging tool and runtime https://github.com/weiwenhao/parker
-
-Llama2 inference model implementation https://github.com/weiwenhao/llama.n
-
-Tetris game based on raylib https://github.com/weiwenhao/tetris
-
-More syntax examples https://github.com/naxlang/nax/tree/master/tests/features/cases
-
-## Editor Support
-
-The LSP server `nls` is already installed with the nax installation package in the ~/.nax/bin directory.
-
-```sh
-ls -lh ~/.nax/bin
-total 44696
--rwxr-xr-x@ 1 root  wheel   764K Feb 24 13:18 nax
--rwxr-xr-x@ 1 root  wheel   6.1M Feb 24 13:20 nls
--rwxr-xr-x@ 1 root  wheel    15M Feb 24 13:20 npkg
-```
-
-Search for "nax language" in the VSCode extension marketplace to download the LSP client and start using it.
+- [Nacoo](https://github.com/weiwenhao/nacoo): native macOS launcher built on CPUI-X, 3.7 MB binary, 11.8 MB runtime memory, 1.1 s build
+- [CPUI-X](https://github.com/weiwenhao/cpui-x): cross-platform native desktop UI library rendered on CPU, 20,200 FPS average across 46 screens
+- [NaxUI](https://github.com/wzzc-dev/naxui): native GPU-rendered declarative UI framework for desktop and Web
+- [Dbdriver](https://github.com/weiwenhao/dbdriver): MySQL, PostgreSQL, and Redis database driver
+- [API Framework](https://github.com/weiwenhao/emoji-api): RESTful API example, also usable as an API framework
+- [Llama.n](https://github.com/weiwenhao/llama.n): Llama 2 model inference implementation
+- [Tetris Game](https://github.com/weiwenhao/tetris): Tetris game, macOS only
+- [Playground Server](https://github.com/weiwenhao/playground): Playground server API implementation
+- [More syntax examples](https://github.com/naxlang/nax/tree/master/tests/features/cases)
 
 ## Learn More
 

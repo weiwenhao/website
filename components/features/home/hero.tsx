@@ -51,8 +51,9 @@ export function Hero() {
               style={rise(1)}
               className={`nax-rise mt-9 max-w-[30em] text-pretty text-[18.5px] leading-[1.88] transition-colors duration-500 sm:text-[19.5px] sm:leading-[1.88] ${t.text}`}
             >
-              A general-purpose system programming language and compiler, designed to build high-performance, safe, and
-              reliable <span className="whitespace-nowrap">cross-platform</span> software in a{" "}
+              A progressive general-purpose programming language, from GC to portable assembly, from application
+              development to systems programming, for building high-performance,{" "}
+              <span className="whitespace-nowrap">cross-platform</span> software in a{" "}
               <span className={`whitespace-nowrap font-semibold transition-colors duration-500 ${t.strong}`}>
                 concise and elegant
               </span>{" "}

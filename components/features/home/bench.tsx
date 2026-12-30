@@ -9,7 +9,7 @@ type Chart = {
 };
 
 type ModeGroup = {
-  mode: "x" | "n";
+  mode: "cpui" | "x" | "n";
   title: string;
   gridClass: string;
   charts: Chart[];
@@ -17,52 +17,67 @@ type ModeGroup = {
 
 const GROUPS: ModeGroup[] = [
   {
-    mode: "x",
-    title: "X Mode",
-    gridClass: "grid-cols-1 gap-x-10 gap-y-10 md:grid-cols-2 lg:grid-cols-3",
+    mode: "cpui",
+    title: "Nax CPUI-X vs Rust CPUI",
+    gridClass: "grid-cols-1 gap-x-10 gap-y-10 md:grid-cols-2",
     charts: [
       {
-        id: "nacoo-size",
-        title: "Binary Size",
-        unit: "MB",
-        better: "lower is better",
-        rows: [
-          { name: "Nax", value: 3.7, label: "~3.7 MB" },
-          { name: "Rust", value: 4.9, label: "~4.9 MB" },
-          { name: "Swift", value: 20.7, label: "~20.7 MB" },
-        ],
-      },
-      {
-        id: "nacoo-memory",
-        title: "Runtime Memory",
-        unit: "MB",
-        better: "lower is better",
-        rows: [
-          { name: "Nax", value: 11.8, label: "~11.8 MB" },
-          { name: "Rust", value: 16.8, label: "~16.8 MB" },
-          { name: "Swift", value: 57.1, label: "~57.1 MB" },
-        ],
-      },
-      {
-        id: "nacoo-compile",
-        title: "Compile Time",
+        id: "cpui-compile",
+        title: "Compile time",
         unit: "seconds",
         better: "lower is better",
         rows: [
-          { name: "Nax", value: 1.1, label: "~1.1 s" },
-          { name: "Rust", value: 50.1, label: "~50.1 s" },
-          { name: "Swift", value: 205.6, label: "~205.6 s" },
+          { name: "Nax", value: 1.0, label: "1.0 s" },
+          { name: "Rust", value: 39.8, label: "39.8 s" },
         ],
       },
       {
-        id: "nacoo-startup",
-        title: "Startup Time",
+        id: "cpui-fps",
+        title: "Frame rate",
+        unit: "FPS",
+        better: "higher is better",
+        rows: [
+          { name: "Nax", value: 20200, label: "20,200 FPS" },
+          { name: "Rust", value: 4340, label: "4,340 FPS" },
+        ],
+      },
+      {
+        id: "cpui-size",
+        title: "Binary size",
+        unit: "MB",
+        better: "lower is better",
+        rows: [
+          { name: "Nax", value: 2.8, label: "2.8 MB" },
+          { name: "Rust", value: 3.4, label: "3.4 MB" },
+        ],
+      },
+      {
+        id: "cpui-memory",
+        title: "Memory usage",
+        unit: "MB",
+        better: "lower is better",
+        rows: [
+          { name: "Nax", value: 15.4, label: "15.4 MB" },
+          { name: "Rust", value: 17.4, label: "17.4 MB" },
+        ],
+      },
+    ],
+  },
+  {
+    mode: "x",
+    title: "X Mode",
+    gridClass: "grid-cols-1 gap-x-10 gap-y-10 md:grid-cols-2",
+    charts: [
+      {
+        id: "pi",
+        title: "Computing π, 1B iterations (SIMD)",
         unit: "milliseconds",
         better: "lower is better",
         rows: [
-          { name: "Nax", value: 121, label: "~121 ms" },
-          { name: "Rust", value: 125, label: "~125 ms" },
-          { name: "Swift", value: 359, label: "~359 ms" },
+          { name: "Nax SIMD", value: 139.3, label: "139 ms" },
+          { name: "C SIMD", value: 203.7, label: "204 ms" },
+          { name: "Rust SIMD", value: 216.1, label: "216 ms" },
+          { name: "Go", value: 294.8, label: "295 ms" },
         ],
       },
       {
@@ -71,22 +86,10 @@ const GROUPS: ModeGroup[] = [
         unit: "milliseconds",
         better: "lower is better",
         rows: [
-          { name: "Nax", value: 482.1, label: "~482 ms" },
-          { name: "Rust", value: 538.8, label: "~539 ms" },
-          { name: "C", value: 551.8, label: "~552 ms" },
-          { name: "Go", value: 824.6, label: "~825 ms" },
-        ],
-      },
-      {
-        id: "pi",
-        title: "Computing π, 1B iterations (SIMD)",
-        unit: "milliseconds",
-        better: "lower is better",
-        rows: [
-          { name: "Nax SIMD", value: 139.3, label: "~139 ms" },
-          { name: "C SIMD", value: 203.7, label: "~204 ms" },
-          { name: "Rust SIMD", value: 216.1, label: "~216 ms" },
-          { name: "Go", value: 294.8, label: "~295 ms" },
+          { name: "Nax", value: 482.1, label: "482 ms" },
+          { name: "Rust", value: 538.8, label: "539 ms" },
+          { name: "C", value: 551.8, label: "552 ms" },
+          { name: "Go", value: 824.6, label: "825 ms" },
         ],
       },
     ],
@@ -98,13 +101,13 @@ const GROUPS: ModeGroup[] = [
     charts: [
       {
         id: "http",
-        title: "HTTP server (req/s)",
+        title: "HTTP server",
         unit: "requests per second",
         better: "higher is better",
         rows: [
-          { name: "Nax", value: 104000, label: "~104,000" },
-          { name: "Go", value: 90000, label: "~90,000" },
-          { name: "Node.js", value: 66000, label: "~66,000" },
+          { name: "Nax", value: 104000, label: "104,000 req/s" },
+          { name: "Go", value: 90000, label: "90,000 req/s" },
+          { name: "Node.js", value: 66000, label: "66,000 req/s" },
         ],
       },
       {
@@ -113,8 +116,8 @@ const GROUPS: ModeGroup[] = [
         unit: "milliseconds",
         better: "lower is better",
         rows: [
-          { name: "Nax", value: 559, label: "~559 ms" },
-          { name: "Go", value: 1035, label: "~1,035 ms" },
+          { name: "Nax", value: 559, label: "559 ms" },
+          { name: "Go", value: 1035, label: "1,035 ms" },
         ],
       },
       {
@@ -123,8 +126,8 @@ const GROUPS: ModeGroup[] = [
         unit: "MB",
         better: "lower is better",
         rows: [
-          { name: "Nax", value: 969, label: "~969 MB" },
-          { name: "Go", value: 2580, label: "~2,580 MB" },
+          { name: "Nax", value: 969, label: "969 MB" },
+          { name: "Go", value: 2580, label: "2,580 MB" },
         ],
       },
       {
@@ -133,8 +136,8 @@ const GROUPS: ModeGroup[] = [
         unit: "milliseconds",
         better: "lower is better",
         rows: [
-          { name: "Nax", value: 73, label: "~73 ms" },
-          { name: "Go", value: 2178, label: "~2,178 ms" },
+          { name: "Nax", value: 73, label: "73 ms" },
+          { name: "Go", value: 2178, label: "2,178 ms" },
         ],
       },
     ],
@@ -155,13 +158,13 @@ function BarChart({ chart }: { chart: Chart }) {
         {chart.rows.map((row) => {
           const isNax = row.name.startsWith("Nax");
           return (
-            <div key={row.name} className="grid grid-cols-[4.5rem_minmax(0,1fr)_5rem] items-center gap-3">
+            <div key={row.name} className="grid grid-cols-[4.75rem_minmax(0,1fr)_6.25rem] items-center gap-3">
               <span className={`text-[12.5px] ${isNax ? "font-semibold text-[#FAFAF8]" : "text-[#FAFAF8]/50"}`}>
                 {row.name}
               </span>
               <div className="h-2.5 min-w-0 bg-[#FAFAF8]/[0.05]">
                 <div
-                  title={`${row.name}: ${row.label} ${chart.unit}`}
+                  title={`${row.name}: ${row.label}`}
                   className={`h-full min-w-[3px] ${isNax ? "bg-nax-red" : "bg-[#FAFAF8]/25"}`}
                   style={{ width: `${(row.value / max) * 100}%` }}
                 />
@@ -223,12 +226,12 @@ export function Benchmarks() {
       <p className="border-t border-[#FAFAF8]/[0.12] pt-5 text-[13px] leading-[1.9] text-[#FAFAF8]/50">
         Environment: Apple M4. Sources:{" "}
         <a
-          href="https://github.com/weiwenhao/nacoo/tree/main/benchmark"
+          href="https://github.com/weiwenhao/cpui-x/tree/main/benchmark"
           target="_blank"
           rel="noopener noreferrer"
           className="text-[#FAFAF8]/80 underline underline-offset-4 transition-colors hover:text-nax-red"
         >
-          Nacoo
+          CPUI-X
         </a>
         ,{" "}
         <a
