@@ -463,23 +463,32 @@ fn main() {
     file: "main.x",
     browser: true,
     cmd: "nax build main.x && ./main",
-    output: "8.000000 64.000000",
-    code: `asm scale(ptr<[f64;8]> p, i64 n):f64 {
-    ptr<[f64;8]> R0 = p
-    i64 S0 = n
+    output: "1.000000",
+    code: `import allocator.arena
+
+type track_t = struct {
+    [f32;1024] samples
+    i64 len
+}
+
+asm amplify(ptr<track_t> t, i64 n) {
+    i64 R0 = 0 // R0 maps directly to a physical register
 loop:
-    f64x8 V0 = VLD [R0]
-    V0 = VADD V0, V0
-    [R0] = VST V0
-    S0 = SUB S0, 1
-    BGT S0, 0, loop
-    f64 F0 = LD [R0]
-    RET F0
+    f32x16 v = VLD [t + R0 * 4]
+    v = VADD v, v // v is a variable assigned a register by the compiler
+    [t + R0 * 4] = VST v
+    R0 = ADD R0, 16
+    BLT R0, n, loop
+    RET
 }
 
 fn main() {
-    [f64;8] v = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
-    println(scale(&v, 3), v[7])
+    var ar = arena.init(8192)
+    defer ar.deinit()
+
+    var voice = ar.new(track_t{samples: [0.5; 1024], len: 1024})
+    amplify(voice, voice.len)
+    println(voice.samples[0]) // 1.000000
 }`,
   },
   {
