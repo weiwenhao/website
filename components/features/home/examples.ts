@@ -475,7 +475,7 @@ asm amplify(ptr<track_t> t, i64 n) {
     i64 R0 = 0 // R0 maps directly to a physical register
 loop:
     f32x16 v = VLD [t + R0 * 4]
-    v = VADD v, v // v is a variable assigned a register by the compiler
+    v = VADD v, v // v is a variable, handled by register allocation
     [t + R0 * 4] = VST v
     R0 = ADD R0, 16
     BLT R0, n, loop
