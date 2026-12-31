@@ -433,7 +433,7 @@ fn main() {
 }
 ```
 
-`#inline` can only annotate `fn`, and cannot be declared more than once on the same function. If a function marked `#inline always` cannot be inlined (for example, a recursive function), compilation fails immediately.
+`#inline` can annotate `fn` and `asm`, and cannot be declared more than once on the same function. An `asm` is only inlined when it is marked, see [Inlining Assembly](#inlining-assembly). If a function marked `#inline always` cannot be inlined (for example, a recursive function), compilation fails immediately.
 
 ## Pointers
 
@@ -975,6 +975,8 @@ fn main() {
 
 `i64 result = MOV n` can also be shortened to `i64 result = n`. If the result type can be inferred from the operands, you can omit the type on first assignment too, such as `result = ADD n, n`.
 
+Types in assembly are written with their width: `i64`, `u64` and `f64` instead of `int`, `uint` and `float`.
+
 Only one instruction is allowed per line. To compute `a * b + c`, store the product in a variable first and then add.
 
 ```nax
@@ -1058,7 +1060,7 @@ Suppose a `u64` holds several bytes. How do you extract the second byte from the
 
 ```nax
 asm second_byte(u64 n):u64 {
-    shifted = SHR n, 8
+    shifted = USHR n, 8
     result = AND shifted, 0xff
     RET result
 }
@@ -1068,7 +1070,7 @@ fn main() {
 }
 ```
 
-`SHR` shifts `0x123456` right by 8 bits to get `0x1234`, and bitwise AND with `0xff` keeps the lowest 8 bits, producing `0x34`, which is `52` in decimal.
+`USHR` shifts `0x123456` right by 8 bits to get `0x1234`, and bitwise AND with `0xff` keeps the lowest 8 bits, producing `0x34`, which is `52` in decimal.
 
 | Syntax | Purpose |
 | --- | --- |
@@ -1077,10 +1079,12 @@ fn main() {
 | `r = XOR a, b` | Bitwise XOR: 1 when corresponding bits differ |
 | `r = NOT a` | Bitwise NOT: flips 0 to 1 and 1 to 0 |
 | `r = SHL a, 1` | Shift left by 1 bit, filling low bits with 0 |
-| `r = SHR a, 1` | Logical shift right by 1 bit, filling high bits with 0 |
-| `r = SAR a, 1` | Arithmetic shift right by 1 bit, filling high bits with the sign bit |
+| `r = USHR a, 1` | Logical shift right by 1 bit, filling high bits with 0 |
+| `r = SSHR a, 1` | Arithmetic shift right by 1 bit, filling high bits with the sign bit |
 
-For example, shifting an `i64` value of `-8` right by 1 bit with `SAR` keeps it negative and gives `-4`. Executing `SHR` fills the most significant bit with 0, yielding a positive number.
+For example, shifting an `i64` value of `-8` right by 1 bit with `SSHR` keeps it negative and gives `-4`. Executing `USHR` fills the most significant bit with 0, yielding a positive number.
+
+A constant shift count must be smaller than the width of the value: shifting a `u32` by `32` is a compile error, in `asm` and in ordinary code.
 
 ### Reading and Writing Memory
 
@@ -1088,7 +1092,7 @@ The example below increments the element at index `i` in an array by 1 and retur
 
 ```nax
 asm increment(ptr<[i64;3]> p, i64 i):i64 {
-    anyptr addr = LEA [p + i * 8]
+    anyptr addr = LEA [p + i*8]
     i64 value = LD [addr]
     value = ADD value, 1
     [addr] = ST value
@@ -1106,14 +1110,14 @@ fn main() {
 
 | Syntax | Purpose | When `i` is 1 |
 | --- | --- | --- |
-| `anyptr addr = LEA [p + i * 8]` | Compute address | `addr` points to `list[1]` |
+| `anyptr addr = LEA [p + i*8]` | Compute address | `addr` points to `list[1]` |
 | `i64 value = LD [addr]` | Read an `i64` from the address | `value` becomes 20 |
 | `value = ADD value, 1` | Modify variable | `value` becomes 21; the array element is still 20 |
 | `[addr] = ST value` | Write `value` back to memory | `list[1]` becomes 21 |
 
-When reading only once, you can write `i64 value = LD [p + i * 8]` directly. `LD` needs to know how many bytes to read, so the destination type must be specified. `ST` determines the byte width from the type of the value being written; when storing an immediate, write `[p] = ST 5 as i64`.
+When reading only once, you can write `i64 value = LD [p + i*8]` directly. `LD` needs to know how many bytes to read, so the destination type must be specified. `ST` determines the byte width from the type of the value being written; when storing an immediate, write `[p] = ST 5 as i64`.
 
-The full address form is `[base + index * scale + disp]`, where `base` is the starting address, `index` is the index, `scale` can be `1`, `2`, `4`, or `8`, and `disp` is an extra byte offset. For example, `[p + i * 8 + 8]` points to the next `i64`. You are responsible for ensuring the address is valid before accessing it — in the example above, `i` may only be `0`, `1`, or `2`.
+The full address form is `[base + index*scale + disp]`, where `base` is the starting address, `index` is the index, `scale` can be `1`, `2`, `4`, or `8`, and `disp` is an extra byte offset. For example, `[p + i*8 + 8]` points to the next `i64`. You are responsible for ensuring the address is valid before accessing it — in the example above, `i` may only be `0`, `1`, or `2`.
 
 #### Struct Field Offsets
 
@@ -1140,7 +1144,7 @@ fn main() {
 
 #### Allocating Space on the Stack
 
-`stack` reserves space in the current function's stack frame. The example below reserves 16 bytes, writes two `i64` values at offsets 0 and 8, and swaps them.
+`ALLOCA` reserves space in the current function's stack frame and gives its address. The example below reserves 16 bytes, writes two `i64` values at offsets 0 and 8, and swaps them.
 
 ```nax
 asm swap_first(ptr<[i64;2]> p) {
@@ -1152,8 +1156,7 @@ asm swap_first(ptr<[i64;2]> p) {
 }
 
 asm first_after_swap(i64 a, i64 b):i64 {
-    stack [i64;2] buf
-    ptr<[i64;2]> p = LEA buf
+    p = ALLOCA [i64;2]
     [p] = ST a
     [p + 8] = ST b
     swap_first(p)
@@ -1166,7 +1169,7 @@ fn main() {
 }
 ```
 
-`LEA buf` gets the starting address of this space. The lifetime of `buf` ends when the function returns, so this example reads out the first element to return it; you must not return the address of `buf` for the caller to keep using.
+`p = ALLOCA [i64;2]` makes `p` a `ptr<[i64;2]>` to this space. The space is released when the function returns, so this example reads out the first element to return it; you must not return `p` for the caller to keep using. The space is not cleared, and an `ALLOCA` inside a loop gives the same space on every iteration.
 
 ### Type Conversion
 
@@ -1195,19 +1198,19 @@ fn main() {
 | `i64 r = SEXT n` | Sign extension, preserving the sign |
 | `u64 r = UEXT n` | Zero extension, filling high bits with 0 |
 | `u8 r = TRUNC n` | Integer truncation, keeping only the low 8 bits (for example, 258 becomes 2) |
-| `f64 r = FEXT x` | Extend `f32` to `f64` |
-| `f32 r = FTRUNC x` | Convert `f64` to `f32`, possibly losing precision |
-| `i64 r = FTOSI x` | Convert floating-point to signed integer, discarding the fractional part |
-| `u64 r = FTOUI x` | Convert floating-point to unsigned integer; input should be within the target type's representable range |
-| `f64 r = SITOF n` | Convert signed integer to floating-point |
-| `f64 r = UITOF n` | Convert unsigned integer to floating-point |
+| `u64 r = UEXT [p] as u8` | Read a `u8` from memory and zero-extend it, a single load instruction; `SEXT` works the same way |
+| `f64 r = FCVT x` | Convert between `f32` and `f64`; converting to `f32` may lose precision |
+| `i64 r = FTOS x` | Convert floating-point to signed integer, discarding the fractional part |
+| `u64 r = FTOU x` | Convert floating-point to unsigned integer; input should be within the target type's representable range |
+| `f64 r = STOF n` | Convert signed integer to floating-point |
+| `f64 r = UTOF n` | Convert unsigned integer to floating-point |
 | `u32 r = BITCAST x` | Reinterpret the 32 bits of an `f32` directly as a `u32`; source and target types must have the same width |
 
 Both functions below convert `1.0` to `u32` — what is the difference between their results?
 
 ```nax
 asm value(f32 x):u32 {
-    u32 n = FTOUI x
+    u32 n = FTOU x
     RET n
 }
 
@@ -1222,7 +1225,7 @@ fn main() {
 }
 ```
 
-`FTOUI` produces the numeric value `1`. `BITCAST` preserves the binary representation of floating-point `1.0` (`0x3f800000`), which prints as `1065353216` when interpreted as an unsigned integer.
+`FTOU` produces the numeric value `1`. `BITCAST` preserves the binary representation of floating-point `1.0` (`0x3f800000`), which prints as `1065353216` when interpreted as an unsigned integer.
 
 ### Comparisons and Branches
 
@@ -1251,16 +1254,16 @@ fn main() {
 
 #### Assigning Comparison Results to Variables
 
-Each cell below shows one instruction, where `r` has type `bool`. Checking integer equality only compares bits, so both signed and unsigned integers use `SEQ` and `SNE`.
+Each cell below shows one instruction, where `r` has type `bool`. Signed integers and floating-point numbers use the same names; for `<`, `<=`, `>` and `>=` of unsigned integers, add a `U`. Except for `SNE`, a comparison with NaN is `false`.
 
 | Condition | Signed Integer | Unsigned Integer | Floating-Point |
 | --- | --- | --- | --- |
-| `a == b` | `r = SEQ a, b` | `r = SEQ a, b` | `r = FSEQ a, b` |
-| `a != b` | `r = SNE a, b` | `r = SNE a, b` | `r = FSNE a, b` |
-| `a < b` | `r = SLT a, b` | `r = ULT a, b` | `r = FSLT a, b` |
-| `a <= b` | `r = SLE a, b` | `r = ULE a, b` | `r = FSLE a, b` |
-| `a > b` | `r = SGT a, b` | `r = UGT a, b` | `r = FSGT a, b` |
-| `a >= b` | `r = SGE a, b` | `r = UGE a, b` | `r = FSGE a, b` |
+| `a == b` | `r = SEQ a, b` | `r = SEQ a, b` | `r = SEQ a, b` |
+| `a != b` | `r = SNE a, b` | `r = SNE a, b` | `r = SNE a, b` |
+| `a < b` | `r = SLT a, b` | `r = SULT a, b` | `r = SLT a, b` |
+| `a <= b` | `r = SLE a, b` | `r = SULE a, b` | `r = SLE a, b` |
+| `a > b` | `r = SGT a, b` | `r = SUGT a, b` | `r = SGT a, b` |
+| `a >= b` | `r = SGE a, b` | `r = SUGE a, b` | `r = SGE a, b` |
 
 #### Branching on Condition
 
@@ -1268,12 +1271,12 @@ The last operand `done` is the target label name, which you can replace with you
 
 | Branch Condition | Signed Integer | Unsigned Integer | Floating-Point |
 | --- | --- | --- | --- |
-| `a == b` | `BEQ a, b, done` | `BEQ a, b, done` | `FBEQ a, b, done` |
-| `a != b` | `BNE a, b, done` | `BNE a, b, done` | `FBNE a, b, done` |
-| `a < b` | `BLT a, b, done` | `BULT a, b, done` | `FBLT a, b, done` |
-| `a <= b` | `BLE a, b, done` | `BULE a, b, done` | `FBLE a, b, done` |
-| `a > b` | `BGT a, b, done` | `BUGT a, b, done` | `FBGT a, b, done` |
-| `a >= b` | `BGE a, b, done` | `BUGE a, b, done` | `FBGE a, b, done` |
+| `a == b` | `BEQ a, b, done` | `BEQ a, b, done` | `BEQ a, b, done` |
+| `a != b` | `BNE a, b, done` | `BNE a, b, done` | `BNE a, b, done` |
+| `a < b` | `BLT a, b, done` | `BULT a, b, done` | `BLT a, b, done` |
+| `a <= b` | `BLE a, b, done` | `BULE a, b, done` | `BLE a, b, done` |
+| `a > b` | `BGT a, b, done` | `BUGT a, b, done` | `BGT a, b, done` |
+| `a >= b` | `BGE a, b, done` | `BUGE a, b, done` | `BGE a, b, done` |
 
 ### Loops
 
@@ -1287,8 +1290,8 @@ asm dot(ptr<[f64;4]> a, ptr<[f64;4]> b, u64 n):f64 {
     u64 i = 0
 loop:
     BUGE i, n, done // jump to done when i >= n
-    f64 x = LD [a + i * 8] // read memory
-    f64 y = LD [b + i * 8]
+    f64 x = LD [a + i*8] // read memory
+    f64 y = LD [b + i*8]
     p = FMUL x, y // type of p is inferred from x and y as f64
     acc = FADD acc, p
     i = ADD i, 1
@@ -1346,17 +1349,17 @@ If you want to specify a register yourself, name the variable `R0`, `S0`, and so
 
 | Name | Purpose |
 | --- | --- |
-| `R0` to `R11` | Hold integers or addresses; may be overwritten across function calls |
-| `S0` to `S11` | Hold integers or addresses; saved and restored by the callee per the calling convention |
+| `R0` to `R8` | Hold integers or addresses; may be overwritten across function calls |
+| `S0` to `S8` | Hold integers or addresses; saved and restored by the callee per the calling convention |
 | `F0` to `F11` | Hold floating-point values |
-| `V0` to `V11` | Hold vector values |
+| `V0` to `V11` | Hold vector values; `V0` and `F0` are the same register |
 | `SP`, `FP` | Stack pointer and frame pointer; must be restored if modified |
 
-These are generic names defined by Nax, and each architecture provides a different number of directly usable registers. A named register is occupied only from its write until its last read, after which it is released for ordinary variables. In a regular `asm` function, names exceeding the target architecture's register count are treated as ordinary variables.
+These are generic names defined by Nax, and each architecture provides a different number of directly usable registers. A named register is occupied only from its write until its last read, after which it is released for ordinary variables. In a regular `asm` function, names the target architecture has no register for (`amd64` has only `R0` to `R5` and `S0` to `S3`) are treated as ordinary variables. A number outside the table, such as `R9`, is a compile error.
 
 #### #naked and CALL
 
-A regular function may reserve stack space for local variables on entry and restore it on return. Adding `#naked` tells the compiler not to build a stack frame; `stack` cannot be used, and parameters are no longer bound by the platform calling convention.
+A regular function may reserve stack space for local variables on entry and restore it on return. Adding `#naked` tells the compiler not to build a stack frame; `ALLOCA` cannot be used, and parameters are no longer bound by the platform calling convention.
 
 A `#naked` assembly function must explicitly specify the registers for its parameters and return values in its signature, and `RET` in its body takes no return value. Call it with `CALL`, specifying the input and output registers matching its signature.
 
@@ -1395,6 +1398,40 @@ fn main() {
 `CALL` only emits a raw call instruction and does not automatically move arguments or save registers. The registers passed in and received out must match the `#naked` function's signature exactly (otherwise compilation fails). As shown above, a `#naked` function also supports declaring multiple return registers via `(i64 R2, i64 R3)`.
 
 If you want to call a `#naked` function directly from an ordinary `fn` using the target platform's ABI, use `#target` and write that platform's ABI registers in the signature (such as `arm64.X0` or `amd64.RDI`). When calling ordinary functions, keep writing `x = square(a)`; `CALL` only accepts registers and does not move variables.
+
+A `#naked` function can also end by jumping to another function: `JMP add2(R5, R3)` hands over the registers, and `add2` returns directly to the original caller. If a `#naked` function calls other functions, use `ra.SAVE` and `ra.RESTORE` from `arch.ra` around the calls to keep the return address.
+
+#### Inlining Assembly
+
+Calling an `asm` is a real function call by default. For an `asm` with only a few instructions that is called in a hot loop, add `#inline always` and its instructions are placed directly at the call site.
+
+```nax
+#target arm64
+inst REV(reg64 a):(reg64 r) -> { return 0xdac00c00 | (a.id << 5) | r.id }
+#target amd64
+inst REV(amd64.RAX a):(amd64.RAX r) -> { return [0x48, 0x0f, 0xc8] }
+
+#inline always
+asm bswap(u64 a):u64 {
+    u64 r = REV a
+    RET r
+}
+
+fn sum(ptr<[u64;4]> p):u64 {
+    u64 s = 0
+    for int i = 0; i < 4; i += 1 {
+        s += bswap(p[i]) // rev and add, no call
+    }
+    return s
+}
+
+fn main() {
+    [u64;4] a = [1, 2, 3, 4]
+    println(sum(&a) >> 56) // 10
+}
+```
+
+The instructions stay exactly as written; only the code of the surrounding `fn` is optimized. An `asm` that is `#naked`, contains a call, names `SP` or `FP`, or never returns cannot be inlined, and marking it is a compile error.
 
 ### Vector Instructions
 
@@ -1459,7 +1496,7 @@ fn main() {
 
 The first element goes from 1 to 2, 4, 8, and the last element goes from 8 to 16, 32, 64. Checking whether `n <= 0` up front avoids running the loop when no doubling is needed.
 
-> `amd64` uses SSE instructions by default. Build with `--cpu x86-64-v3` or `--cpu x86-64-v4` to use AVX2 or AVX-512 instructions.
+> `amd64` uses SSE instructions by default. Build with `--cpu x86-64-v3` or `--cpu x86-64-v4` to use AVX2 or AVX-512 instructions. If an `asm` passes a 32-byte vector (such as `u8x32`) to an `inst`, that `asm` is compiled to AVX2 without the option; check that the CPU supports it before calling.
 
 ### Custom Instructions with inst
 
@@ -1549,9 +1586,9 @@ fn main() {
 
 | Operand Kind | Description | Available Properties |
 | --- | --- | --- |
-| `reg`, `reg32`, `reg64`, `freg`, `vreg` | Integer, floating-point, or vector register, or a specific hardware register (such as `amd64.RAX`) | `.id` (hardware number), `.size` (byte size), `.is_sp` (whether it is the stack pointer) |
+| `reg`, `reg32`, `reg64`, `freg`, `freg32`, `freg64`, `vreg` | Integer (`reg` also accepts `bool`), floating-point, or vector register, or a specific hardware register (such as `amd64.RAX`) | `.id` (hardware number), `.size` (byte size), `.is_sp` (whether it is the stack pointer) |
 | `imm` | Immediate value | `.val` (signed `i64`), `.uval` (unsigned `u64`) |
-| `mem` | Memory address operand, such as `[a + 16]` or `[a + i * 8]` | `.base` (base register), `.disp` (displacement), `.has_index` (whether indexed), `.index`, `.scale` |
+| `mem` | Memory address operand, such as `[a + 16]` or `[a + i*8]` | `.base` (base register), `.disp` (displacement), `.has_index` (whether indexed), `.index`, `.scale` |
 | `label` | Branch target label | `.offset` (byte offset of target relative to the start of the current instruction) |
 
 Check `.has_index` before accessing `.index` or `.scale` on a `mem` operand. Below is a memory load instruction `LDX` implemented with `mem` (`arm64` example):
@@ -1570,7 +1607,7 @@ inst LDX(mem m):(reg64 rd) -> {
 #target arm64
 asm load(ptr<[u64;4]> a, u64 i):u64 {
     u64 x = LDX [a + 16]
-    u64 y = LDX [a + i * 8]
+    u64 y = LDX [a + i*8]
     r = ADD x, y
     RET r
 }
@@ -1621,15 +1658,16 @@ Machine code returned by `inst` is written to the target code section in little-
 
 - When returning an explicitly sized integer (`u8`, `u16`, `u32`, `u64`), it is written using that type's byte width; untyped integer literals cannot be returned.
 - When returning an array (such as `[u8]` or `[u32]`), elements are written sequentially at each element's width; untyped integer literals are written as single `u8` bytes (0 to 255).
+- An array with a fixed length (such as `[u8;8]`) is filled with zeros when it has fewer elements; more elements than its length are a compile error.
 - Returning an empty array `[]` emits no bytes, which can be used when an architecture needs no instruction.
 
-The body executes at compile time and can use `@assert`, `@bits`, `@fits_signed`, `@fits_unsigned`, `@popcnt`, `@clz`, `@ctz`, `@rotr`, and `const fn`.
+The body executes at compile time and can use `@assert`, `@bits`, `@fits_signed`, `@fits_unsigned`, `@popcnt`, `@clz`, `@ctz`, `@rotr`, and `const fn`. Global `const` values of the file, or of an imported module, can be read too.
 
 > An output register may be allocated to the same physical register as an input register (for example, `R1 = MULH R1, R2`). If an `inst` expands into multiple machine instructions, you must ensure it does not overwrite an input register before reading all inputs, or choose a safe instruction sequence when register numbers are equal. Writing `_` as a name indicates that the register is overwritten without needing its result. An instruction with a `label` operand must return the same byte length before and after the offset is resolved. Inside an `inst` body, when calling `push` or assigning by index on a typed array such as `[u8]`, the element type must match the array (other integer types require an explicit `as u8`).
 
 ### Macros in Assembly
 
-Macros can also be used inside `asm`, expanding into one or more instructions. Just like in regular code, macro calls in assembly must use `@`; instruction-style syntax without `@` is only for built-in instructions and custom `inst` instructions.
+Macros can also be used inside `asm`, expanding into one or more instructions. Just like in regular code, macro calls in assembly must use `@`; instruction-style syntax without `@` is only for built-in instructions and custom `inst` instructions. The parameter kinds for operands are `reg` (any register or variable), `imm` (a constant or a constant expression), `mem`, and `label`.
 
 ```nax
 macro inc_twice(reg x) -> quote {
