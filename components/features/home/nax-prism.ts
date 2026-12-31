@@ -22,8 +22,8 @@ if (!Prism.languages.nax) {
       { pattern: /(\bfn\s+)[A-Za-z_]\w*(?=(?:<[^>]*>)?\.)/, lookbehind: true },
       /\b[a-z_][a-z0-9_]*_t\b/,
     ],
-    // an asm register by its own name: R0..R11, S0..S11, F0..F11, V0..V11, SP, FP
-    register: /\b(?:[RSFV](?:1[01]|\d)|SP|FP)\b/,
+    // an asm register by its own name: R0..R8, S0..S8, F0..F11, V0..V11, SP, FP
+    register: /\b(?:[RS][0-8]|[FV](?:1[01]|\d)|SP|FP)\b/,
     constant: /\b[A-Z][A-Z0-9_]{2,}\b/,
     function: /\b[A-Za-z_]\w*(?=\s*\()/,
     number: /\b(?:0x[\da-fA-F]+|0b[01]+|0o[0-7]+|\d+(?:\.\d+)?)\b/,

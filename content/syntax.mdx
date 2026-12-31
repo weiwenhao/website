@@ -1124,6 +1124,7 @@ arr is fixed-length array, same as data structure in C language.
 
 ```nax
 [u8;3] array = [1, 2, 3] // declare an array with length 3, element type u8
+// [u8;3] more = [1, 2, 3, 4] // x more elements than the length, fewer are filled with zero
 array[0] = 12
 array[1] = 24
 var a = array[2]
@@ -2356,7 +2357,7 @@ fn slow_path(int code):int {
 }
 ```
 
-`#inline` can only be used on `fn` and may be declared at most once per function. If a function marked `#inline always` cannot be inlined (such as a recursive function), compilation fails with an error.
+`#inline` can be used on `fn`, and on `asm` in `.x` files, and may be declared at most once per function. If a function marked `#inline always` cannot be inlined (such as a recursive function), compilation fails with an error.
 
 ### \#target
 
