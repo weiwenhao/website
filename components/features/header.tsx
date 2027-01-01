@@ -9,7 +9,7 @@ import { LandingNav } from "@/components/features/landing-nav";
 import { LanguageSwitcher } from "@/components/features/language-switcher";
 
 const DOC_LINKS = [
-  { title: 'Get Started', href: '/docs/get-started' },
+  { title: 'Install & Get Started', href: '/docs/get-started' },
   { title: 'X Syntax', href: '/docs/x-syntax' },
   { title: 'N Syntax', href: '/docs/syntax' },
   { title: 'Std Library', href: '/stds' },

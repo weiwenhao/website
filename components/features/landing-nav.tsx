@@ -19,9 +19,20 @@ export function LandingNav() {
     <NavigationMenu>
       <NavigationMenuList>
         <NavigationMenuItem>
+          <Link href="/docs/get-started" legacyBehavior passHref>
+            <NavigationMenuLink className={navigationMenuTriggerStyle()}>
+              Install
+            </NavigationMenuLink>
+          </Link>
+        </NavigationMenuItem>
+        <NavigationMenuItem>
           <NavigationMenuTrigger>Documents</NavigationMenuTrigger>
           <NavigationMenuContent>
-            <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-[1fr_1fr_auto] lg:w-[600px]">
+            <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[540px]">
+              <ListItem title="Get Started" href="/docs/get-started">
+                Installation and quickstart guide
+              </ListItem>
+
               <ListItem title="X Syntax" href="/docs/x-syntax">
                 X Mode Syntax
               </ListItem>

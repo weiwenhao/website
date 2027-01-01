@@ -1,38 +1,12 @@
+import { InstallCommand } from '@/components/features/install-command'
+
 # Get Started
-
-## Features
-
-- Lightweight, concise, and consistent syntax design, easy to master and get started quickly
-- Strong typing, static analysis and compilation, memory safety, and typed error handling with `errdef` and `catch`, making it easy to write safe and reliable software
-- Dual run modes: `.n` files use GC and shared-stack coroutines; `.x` files run with no GC or runtime overhead, managing memory with explicit allocators and supporting portable assembly
-- Built-in concurrency primitives: `go`/`future`/`channel`/`select`
-- Compiles directly to target machine code without LLVM, with a built-in assembler and ELF/Mach-O/COFF linkers, supporting cross-compilation
-- Comprehensive type system supporting `generics`, `enum`, `tagged union`, `interface`, `nullable(?)`, and `errable(!)`
-- Compile-time hygienic macros (`macro`) and custom assembly instructions (`inst`)
-- High-performance GC implementation with very short STW (Stop The World)
-- High-performance memory allocator implementation (mimalloc on Linux; tcmalloc-inspired GC allocator in N mode)
-- High-performance shared-stack coroutine implementation, capable of millions of coroutine switches per second
-- High-performance IO based on libuv
-- High-performance runtime and compiler implemented in pure C
-- Built-in data structures `vec`/`string`/`map`/`set`/`tup` and common standard library modules
-- Function calls follow the system ABI, with built-in `libc` for zero-overhead calls to C standard library functions
-- Built-in testing (`nax test`) and package management (`npkg`)
-
-## Overview
-
-The nax programming language has reached an early usable version. Core syntax is largely stable, and `.x` no-GC mode, compile-time macros, and portable assembly are available. Key features still in progress include LLM coding adaptation, a C target, and a WASM 3.0 target.
-
-The current version supports compilation for the following targets: `linux_amd64`, `linux_arm64`, `linux_riscv64`, `darwin_amd64`, `darwin_arm64`, `windows_amd64`.
-
-Nax includes a suite of test cases and standard library modules to verify core functionality and syntax, along with a collection of small-to-medium projects, though it has not yet been tested on large-scale codebases.
 
 ## Installation
 
 On macOS and Linux, run:
 
-```sh
-curl -fsSL https://naxlang.org/install | bash
-```
+<InstallCommand variant="docs" />
 
 This installs nax to `~/.nax` and adds `~/.nax/bin` to your PATH. Restart your terminal, then run `nax -v` to check the version and `nax -h` for help:
 
@@ -59,7 +33,7 @@ nax/
 
 ## Hello World
 
-Create a main.n file
+Create a `main.n` file:
 
 ```nax  
 import fmt  
@@ -69,32 +43,58 @@ fn main() {
 }  
 ```
 
-Compile and run the binary file main
+Compile and run the binary file `main`:
 
 ```sh
 > nax build main.n && ./main
 hello nax
 ```
 
-Specify compilation target platform and architecture
+Specify compilation target platform and architecture:
 
 ```sh
 > nax build --target darwin_amd64 main.n
 > nax build --target windows_amd64 main.n   # emits main.exe with no external linker or Windows SDK
 ```
 
-Specify output binary file name as hello
+Specify output binary file name as `hello`:
 
 ```sh
 > nax build -o hello main.n
 ```
 
-Common subcommands
+Common subcommands:
 
 ```sh
 > nax test main.n              # run test blocks in source files
 > nax update                   # update to the latest release
 ```
+
+## Features
+
+- Lightweight, concise, and consistent syntax design, easy to master and get started quickly
+- Strong typing, static analysis and compilation, memory safety, and typed error handling with `errdef` and `catch`, making it easy to write safe and reliable software
+- Dual run modes: `.n` files use GC and shared-stack coroutines; `.x` files run with no GC or runtime overhead, managing memory with explicit allocators and supporting portable assembly
+- Built-in concurrency primitives: `go`/`future`/`channel`/`select`
+- Compiles directly to target machine code without LLVM, with a built-in assembler and ELF/Mach-O/COFF linkers, supporting cross-compilation
+- Comprehensive type system supporting `generics`, `enum`, `tagged union`, `interface`, `nullable(?)`, and `errable(!)`
+- Compile-time hygienic macros (`macro`) and custom assembly instructions (`inst`)
+- High-performance GC implementation with very short STW (Stop The World)
+- High-performance memory allocator implementation (mimalloc on Linux; tcmalloc-inspired GC allocator in N mode)
+- High-performance shared-stack coroutine implementation, capable of millions of coroutine switches per second
+- High-performance IO based on libuv
+- High-performance runtime and compiler implemented in pure C
+- Built-in data structures `vec`/`string`/`map`/`set`/`tup` and common standard library modules
+- Function calls follow the system ABI, with built-in `libc` for zero-overhead calls to C standard library functions
+- Built-in testing (`nax test`) and package management (`npkg`)
+
+## Overview
+
+The nax programming language has reached an early usable version. Core syntax is largely stable, and `.x` no-GC mode, compile-time macros, and portable assembly are available. Key features still in progress include LLM coding adaptation, a C target, and a WASM 3.0 target.
+
+The current version supports compilation for the following targets: `linux_amd64`, `linux_arm64`, `linux_riscv64`, `darwin_amd64`, `darwin_arm64`, `windows_amd64`.
+
+Nax includes a suite of test cases and standard library modules to verify core functionality and syntax, along with a collection of small-to-medium projects, though it has not yet been tested on large-scale codebases.
 
 ## Project Examples
 
